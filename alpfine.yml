@@ -1,0 +1,90 @@
+name: alpfine
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pip
+
+  - pytorch=2.5.1
+  - pytorch-cuda=12.4
+  - pytorch-mutex=1.0
+  - torchmetrics=1.9.0
+
+  - numpy=1.26.4
+  - scipy=1.15.2
+  - pandas=2.3.3
+  - xarray=2025.6.1
+  - netcdf4=1.7.4
+  - h5py
+  - h5netcdf
+  - hdf5
+  - hdf4
+  - cftime
+  - eigen
+
+  - scikit-learn
+  - scikit-image
+  - einops=0.8.2
+  - lightning
+  - hydra-core=1.3.2
+  - omegaconf=2.3.0
+  - emcee
+  - properscoring=0.1
+  - wandb
+  - cartopy
+  - geopandas
+  - rasterio
+  - pyproj
+  - shapely
+  - proj
+  - geos
+  - geotiff
+  - pyogrio
+  - pysteps
+
+  - matplotlib
+  - seaborn
+  - cmocean
+  - colorcet
+  - folium
+  - branca
+  - bokeh
+
+  - dask
+  - distributed
+  - fsspec
+  - pyarrow
+  - zarr
+
+  - jupyterlab
+  - ipykernel
+  - ipython
+  - ipywidgets
+
+  - tqdm
+  - pyyaml
+  - click
+  - joblib
+  - sympy
+  - mpmath
+  - statsmodels
+  - patsy
+  - pillow
+  - imageio
+  - opencv
+  - pyextremes
+
+  - pip:
+    - SBCK
+    - POT
+    - rioxarray
+    - torchcde==0.2.5
+    - torchcfm==1.0.7
+    - torchdiffeq==0.2.5
+    - torchdyn==1.0.6
+    - torchsde==0.2.6
+    - hydra-optuna-sweeper==1.2.0
+    - optuna==2.10.1
+    - poethepoet==0.10.0

@@ -1,0 +1,123 @@
+defaults:
+  - paths: paths_12km_bivariate_bilinear.yaml
+  - _self_
+
+experiment:
+  batch_size: 8 #AsthanaSh : Note ::: Any higher gives CUDA OOM basis the Curnagl experiments (REMBA!!!)
+  num_workers: 2
+
+
+
+variables:
+  input:
+    precip: RhiresD
+    temp: TabsD
+  target:
+    precip: RhiresD
+    temp: TabsD
+
+
+preprocessing:
+
+  nan_to_num: true
+  nan_value : 0.0
+
+data:
+  train:
+    input: ${paths.data.train.input}
+    target: ${paths.data.train.target}
+  val:
+    input: ${paths.data.val.input}
+    target: ${paths.data.val.target}
+  test:
+    input: ${paths.data.test.input}
+    target: ${paths.data.test.target}
+  static:
+    elevation: ${paths.data.static.elevation}
+    unet_elevation:  ${paths.data.static.unet_elevation}
+
+conditioner:
+  _target_: CFM_conditional.models.components.diff.conditioner.AFNOConditionerNetCascade
+  autoencoder: [null,null] #AsthanaSh : No autoencoder, pixel space coarse Unet mean pred as context.. pus elev
+  input_channels: [2,1]   # AsthanaSh : Extra params added, change from LDM conditioner,,, Number of channels in the input context (precip, temp)m residual channels,, elev as last channel
+  embed_dim: [32,32]
+  analysis_depth: [3,3]
+  input_size_ratios: [1,1]
+  afno_fusion: true
+  cascade_depth: 3
+  context_ch: [32,64,128]  #Must match the denoiser context_ch : AsthanaSh
+
+
+datamodule:
+  _target_: CFM_conditional.DownscalingDataModule.DownscalingDataModule
+  train_input: ${data.train.input}
+  train_target: ${data.train.target}
+  val_input: ${data.val.input}
+  val_target: ${data.val.target}
+  test_input: ${data.test.input}
+  test_target: ${data.test.target}
+  elevation: ${data.static.elevation}
+  unet_elevation: ${data.static.unet_elevation}
+  batch_size: ${experiment.batch_size}
+  num_workers: ${experiment.num_workers}
+  preprocessing:
+    variables: ${variables}
+    preprocessing: ${preprocessing}
+
+
+
+callbacks:
+
+  early_stopping:
+    _target_: lightning.pytorch.callbacks.EarlyStopping
+    monitor: val/loss_ema
+    patience: 5
+    mode: min
+
+  model_checkpoint:
+    _target_: lightning.pytorch.callbacks.ModelCheckpoint
+    dirpath: trained_ckpts/
+    filename: BILINEAR_CFM_L2_noise_to_target
+    save_top_k: 1
+    monitor: val/loss_ema
+    mode: min
+
+
+model:
+  _target_: CFM_conditional.models.diff_module.FMContextual
+
+  denoiser:
+    _target_: CFM_conditional.models.components.diff.denoiser.unet.UNetModel
+    in_channels: 2
+    out_channels: 2
+    model_channels: 32
+    num_res_blocks: 2
+    attention_resolutions: [1, 2, 4]
+    context_ch: [32, 64, 128]
+    channel_mult: [1, 2, 4]
+    conv_resample: true
+    dims: 2
+    use_fp16: false
+    num_heads: 2
+
+  context_encoder: ${conditioner}
+
+  unet_regr:
+    _target_: CFM_conditional.models.unet_module.DownscalingUnetLightning
+    in_ch: 3
+    out_ch: 2
+    features: [64, 128, 256, 512]
+    checkpoint: path_to_file/trained_ckpts/BILINEAR_32_lr0.001_factor0.5_pat3.ckpt
+
+  
+  lr: 1e-4
+
+  use_ema: true
+  ema_decay: 0.9999
+
+  loss_type: "l2" # "l2" or "l1"
+
+  fm_type: "cfm" # "cfm" or "vpfm" (Albergo et al. 2023)... torchcfm : AsthanaSh
+  source_init: "noise" #One of noise, encoder+noise: AsthanaSh
+  source_noise_std: 1.0
+  fm_sigma: 1e-9 #AsthanaSh : Very small sigma for CFM stability. , matching clean flows for comparison with DDIM later. 

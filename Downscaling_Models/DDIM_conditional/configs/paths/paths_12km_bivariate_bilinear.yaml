@@ -1,0 +1,41 @@
+# All preprocessed files are expected under data/ — set path_to_file/ to your data/ dir
+
+data:
+  train:
+    input:
+      precip: path_to_file/RhiresD_bilinear_input_train_scaled.nc
+      temp: path_to_file/TabsD_bilinear_input_train_scaled.nc
+    target:
+      precip: path_to_file/RhiresD_bilinear_target_train_scaled.nc
+      temp: path_to_file/TabsD_bilinear_target_train_scaled.nc
+
+  val:
+    input:
+      precip: path_to_file/RhiresD_bilinear_input_val_scaled.nc
+      temp: path_to_file/TabsD_bilinear_input_val_scaled.nc
+    target:
+      precip: path_to_file/RhiresD_bilinear_target_val_scaled.nc
+      temp: path_to_file/TabsD_bilinear_target_val_scaled.nc
+
+  test:
+    input:
+      precip: path_to_file/RhiresD_bilinear_input_test_scaled.nc
+      temp: path_to_file/TabsD_bilinear_input_test_scaled.nc
+    target:
+      precip: path_to_file/RhiresD_bilinear_target_test_scaled.nc
+      temp: path_to_file/TabsD_bilinear_target_test_scaled.nc
+
+  static:
+    elevation: path_to_file/elevation.nc
+    unet_elevation: path_to_file/elevation.tif
+
+# For DDIM inference
+inference:
+  unet_checkpoint:  path_to_file/trained_ckpts/BILINEAR_32_lr0.001_factor0.5_pat3.ckpt
+  ddim_checkpoint:  path_to_file/trained_ckpts/BILINEAR_DDIM_L2_cosine_loss_parameterisation_v.ckpt
+  unet_output:      path_to_file/UNet_downscaled_outputs/BILINEAR_unet_downscaled_test_set_2015_2023.nc
+  swiss_mask:       path_to_file/Swiss_Mask_HR.nc
+  pr_params:        path_to_file/RhiresD_bilinear_scaling_params.json
+  temp_params:      path_to_file/TabsD_bilinear_scaling_params.json
+  output_dir:       path_to_file/DDIM_downscaled_outputs
+

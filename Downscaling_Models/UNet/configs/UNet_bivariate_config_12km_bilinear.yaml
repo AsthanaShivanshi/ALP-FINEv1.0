@@ -1,0 +1,87 @@
+defaults:
+  - paths: paths_12km_bivariate_bilinear.yaml
+  - _self_
+
+wandb:
+  project: UNet_12km_bivariate #Will create an online wandb run!
+  name: ${hydra.job.override_dirname}
+
+experiment:
+  batch_size: 32
+  num_workers: 4
+
+variables:
+  input:
+    precip: RhiresD
+    temp: TabsD
+
+  target:
+    precip: RhiresD
+    temp: TabsD
+
+
+preprocessing:
+  nan_to_num: true
+  nan_value : 0.0
+
+data:
+  train:
+    input: ${paths.data.train.input}
+    target: ${paths.data.train.target}
+  val:
+    input: ${paths.data.val.input}
+    target: ${paths.data.val.target}
+  test:
+    input: ${paths.data.test.input}
+    target: ${paths.data.test.target}
+  static:
+    elevation: ${paths.data.static.elevation}
+
+datamodule:
+  _target_: UNet.DownscalingDataModule.DownscalingDataModule
+  train_input: ${data.train.input}
+  train_target: ${data.train.target}
+  val_input: ${data.val.input}
+  val_target: ${data.val.target}
+  test_input: ${data.test.input}
+  test_target: ${data.test.target}
+  elevation: ${data.static.elevation}
+  batch_size: ${experiment.batch_size}
+  num_workers: ${experiment.num_workers}
+  preprocessing:
+    variables: ${variables}
+    preprocessing: ${preprocessing}
+
+callbacks:
+  early_stopping:
+    _target_: lightning.pytorch.callbacks.EarlyStopping
+    monitor: val/loss
+    patience: 10
+    mode: min
+
+  model_checkpoint:
+    _target_: lightning.pytorch.callbacks.ModelCheckpoint
+    dirpath: trained_ckpts/
+
+    
+    filename: BILINEAR_${experiment.batch_size}_lr${model.lr}_factor${lr_scheduler.factor}_pat${lr_scheduler.patience}
+    save_top_k: 2
+    monitor: val/loss
+    mode: min
+
+model:
+  _target_: UNet.models.unet_module.DownscalingUnetLightning
+  in_ch: 3
+  out_ch: 2
+  features: [64,128,256,512]
+  channel_names: ["precip", "temp"]
+  lr: 1e-3
+  lr_scheduler: ${lr_scheduler}
+
+
+lr_scheduler:
+  _target_: lightning.pytorch.lr_scheduler.ReduceLROnPlateau
+  mode: min
+  factor: 0.50
+  patience: 3
+  min_lr: 1e-6
