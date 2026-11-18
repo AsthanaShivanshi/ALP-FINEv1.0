@@ -152,12 +152,6 @@ def get_stats(da, method):
         stats["mean"] = float(np.mean(arr_flat_log))
         stats["std"] = float(np.std(arr_flat_log))
 
-    else:
-        raise ValueError("Invalid scaling type")
-
-    if not np.isfinite(stats["std"]) or stats["std"] == 0:
-        raise ValueError("Scaling std must be finite and non-zero.")
-
     return stats
 
 
@@ -209,19 +203,15 @@ def main():
 
         ds = xr.open_dataset(infile_path).load()
 
-        if "lat" in ds.coords and "lon" in ds.coords:
-            pass
-        elif "lat" in ds.data_vars and "lon" in ds.data_vars:
+        if "lat" in ds.data_vars and "lon" in ds.data_vars:
             ds = ds.set_coords(["lat", "lon"])
-        else:
-            ds.close()  
+        elif not ({"lat", "lon"}.issubset(ds.coords)):
             ds = promote_latlon(infile_path, varname_in_file)
 
         if varname == "RhiresD":
             ds[varname_in_file] = xr.where(ds[varname_in_file] < 0, 0, ds[varname_in_file]) #Less than 0 mm/day set to 0,, for noise control..
 
         netcdf(ds, step1_path)
-        ds.close()
 
 
 
