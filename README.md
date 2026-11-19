@@ -108,13 +108,13 @@ RCM_pipeline/
 └── BC_SR/                    bias-corrected + super-resolved runs (ALP-FINEv1.0)
     ├── Bilinear/             bilinear SR only (contains EQM_C/, dOTC/, CDF-t/ subfolders)
     ├── Bilinear_UNet/        bilinear + UNet deterministic SR
-    ├── Bilinear_UNet_DDIM/   bilinear + UNet SR + DDIM stochastic samples (10/year)
-    └── Bilinear_UNet_CFM/    bilinear + UNet SR + CFM stochastic samples (10/year)
+    ├── Bilinear_UNet_DDIM/   bilinear + UNet SR + DDIM stochastic samples 
+    └── Bilinear_UNet_CFM/    bilinear + UNet SR + CFM stochastic samples 
 ```
 
 ### Preprocess the CORDEX-CMIP6 model runs
 
-`model_runs_preprocessing.py` crops the RegCM5.0 runs to the Swiss domain, regrids them to match the OBS reference grid (1981–2010), and converts units (K → °C for temperature, s⁻¹ → mm day⁻¹ for precipitation). Preprocessed files are saved under `RCM_pipeline/Swiss/`.
+`model_runs_preprocessing.py` crops the RegCM5.0 runs to the Swiss domain, regrids them to match the OBS reference grid (1981–2010). Preprocessed files are saved under `RCM_pipeline/Swiss/`.
 
 ```bash
 sbatch BC_methods/preprocessing_CMIP6.sh
