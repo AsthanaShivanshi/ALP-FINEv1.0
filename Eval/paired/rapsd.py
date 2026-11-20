@@ -8,7 +8,7 @@ import xarray as xr
 
 SCRIPT_PATH = Path(__file__).resolve()
 PAPER_STATS_DIR = SCRIPT_PATH.parent
-PROCESSING_ROOT = PAPER_STATS_DIR.parent.parent.parent
+PROCESSING_ROOT = PAPER_STATS_DIR.parent.parent  # ALP-FINEv1.0/
 
 START = "2015-01-01"
 END = "2023-12-31"
@@ -17,9 +17,10 @@ SAMPLE_DIMS = ("member", "sample", "samples")
 
 EPS = 1e-30
 
-NOTHR = "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold"
-DDIM_OUT = "Downscaling_Models/DDIM_conditional_simplified/DDIM_downscaled_outputs"
-FM_OUT = "Downscaling_Models/FM_conditional_simplified/FM_downscaled_outputs"
+NOTHR    = "data/preprocessed"
+DDIM_OUT = "Downscaling_Models/DDIM_conditional/DDIM_downscaled_outputs"
+FM_OUT   = "Downscaling_Models/CFM_conditional/FM_downscaled_outputs"
+UNET_OUT = "Downscaling_Models/UNet/UNet_downscaled_outputs"
 
 
 def _load_field(path, var, mask=None, clip=False):
@@ -183,7 +184,7 @@ def main():
     mask_hr = _load_mask(PROCESSING_ROOT / NOTHR / "Swiss_Mask_HR.nc", "TabsD")
 
     ddim_nc = PROCESSING_ROOT / DDIM_OUT / "L2_ddim_downscaled_test_set_S30_samples10_eta0.0.nc"
-    unet_nc = PROCESSING_ROOT / DDIM_OUT / "unet_downscaled_test_set_2015_2023.nc"
+    unet_nc = PROCESSING_ROOT / UNET_OUT / "BILINEAR_unet_downscaled_test_set_2015_2023.nc"
     cfm_nc  = PROCESSING_ROOT / FM_OUT  / "L2_fm_downscaled_test_set_allframes_steps10_samples15.nc"
 
     # Lazy model specs: (path, var, clip, n_samples_limit)

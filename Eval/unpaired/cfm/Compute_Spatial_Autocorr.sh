@@ -10,8 +10,8 @@
 #SBATCH --partition=cpu
 
 module load python
-source ../Downscaling_Models/diffscaler.sh
-cd ../Processing_and_Analysis_Scripts
+cd "$(dirname "${BASH_SOURCE[0]}")"
+source ../../../Downscaling_Models/DDIM_conditional/source_alpfine.sh
 
 BASELINES=(
   "EQM + Bilinear"
@@ -30,11 +30,11 @@ TASK_ID="${SLURM_ARRAY_TASK_ID:?SLURM_ARRAY_TASK_ID is not set}"
 
 LABEL="${BASELINES[$TASK_ID]}"
 
-CSV_DIR="MSE_Analysis_Simplified/BCSR_Stats/Correlogram_bcsr_csv/per_label_lagged_rho_1_4km"
+CSV_DIR="Correlogram_bcsr_csv/per_label_lagged_rho_1_4km"
 
 echo "Task: ${TASK_ID} | Label: ${LABEL}"
 
-python MSE_Analysis_Simplified/BCSR_Stats/Spatial_Autocorrelation.py \
+python Spatial_Autocorrelation.py \
   --labels "${LABEL}" \
   --eval_start 2015 \
   --eval_end 2023 \

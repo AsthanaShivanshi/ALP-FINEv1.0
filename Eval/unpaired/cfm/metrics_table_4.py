@@ -340,13 +340,13 @@ def _plot_rapsd_summary(out: Path, tas_ref, tas_spectra, pr_ref, pr_spectra,
 
 
 def _parse_args():
-    base = Path(config.BASE_DIR) / "sasthana/Downscaling"
-    ds_root = base / "Downscaling_Models/Dataset_Setup_I_Chronological_12km"
+    base = Path(config.BASE_DIR)
+    ds_root = base / "data/preprocessed"
 
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["mbe", "pss", "rapsd"], required=True)
-    ap.add_argument("--ens_root", default=str(base / "GCM_pipeline_simplified/ALP-FINEv1.0/EnsPooled_CFM"))
-    ap.add_argument("--ens_means_root", default=str(base / "GCM_pipeline_simplified/ALP-FINEv1.0/Ensmeans_CFM"))
+    ap.add_argument("--ens_root", default=str(base / "RCM_pipeline"))
+    ap.add_argument("--ens_means_root", default=str(base / "RCM_pipeline"))
     ap.add_argument("--obs_tas_file", default=str(ds_root / "TabsD_step1_latlon.nc"))
     ap.add_argument("--obs_pr_file", default=str(ds_root / "RhiresD_step1_latlon.nc"))
     ap.add_argument("--obs_tas_var", default="TabsD")
@@ -356,10 +356,10 @@ def _parse_args():
     ap.add_argument("--eval_start", type=int, default=2015)
     ap.add_argument("--eval_end", type=int, default=2023)
     ap.add_argument("--nbins", type=int, default=50)
-    ap.add_argument("--mbe_csv", default="MSE_Analysis_Simplified/BCSR_Stats/Tables/metrics_mbe.csv")
-    ap.add_argument("--pss_csv", default="MSE_Analysis_Simplified/BCSR_Stats/Tables/metrics_pss.csv")
-    ap.add_argument("--ralsd_csv", default="MSE_Analysis_Simplified/BCSR_Stats/Tables/metrics_rapsd.csv")
-    ap.add_argument("--rapsd_plot_dir", default="MSE_Analysis_Simplified/BCSR_Stats/Figures")
+    ap.add_argument("--mbe_csv", default="Tables/metrics_mbe.csv")
+    ap.add_argument("--pss_csv", default="Tables/metrics_pss.csv")
+    ap.add_argument("--ralsd_csv", default="Tables/metrics_rapsd.csv")
+    ap.add_argument("--rapsd_plot_dir", default="Figures")
     ap.add_argument("--grid_spacing_km", type=float, default=1.0,
                     help="HR grid spacing in km (used for the wavelength axis)")
     ap.add_argument("--verbose_loader", action="store_true")

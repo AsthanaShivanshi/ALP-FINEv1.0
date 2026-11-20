@@ -8,21 +8,11 @@
 #SBATCH --time=12:00:00
 #SBATCH --partition=cpu
 
-
-
 module load python
 
-source ../Downscaling_Models/diffscaler.sh
+cd "$(dirname "${BASH_SOURCE[0]}")"
+source ../../Downscaling_Models/DDIM_conditional/source_alpfine.sh
 
-cd ../Processing_and_Analysis_Scripts
-
-
-
-python MSE_Analysis_Simplified/BCSR_PDF_DDIM_CFM/delta_log_pdf.py
-
-
+python delta_log_pdf.py
 
 #------#
-
-
-

@@ -334,8 +334,8 @@ if __name__ == "__main__":
 
 
 
-"""python MSE_Analysis_Simplified/BCSR_Stats/plot_trends.py \
-  --pr  MSE_Analysis_Simplified/BCSR_Stats_DDIM/Tables/pr_file.csv \
-  --tas MSE_Analysis_Simplified/BCSR_Stats_DDIM/Tables/tas_file.csv \
-  --output MSE_Analysis_Simplified/BCSR_Stats_DDIM/Figures/Trends_DDIM.pdf
+"""python plot_trends.py \
+  --pr  Tables/pr_file.csv \
+  --tas Tables/tas_file.csv \
+  --output Figures/Trends_DDIM.pdf
 """

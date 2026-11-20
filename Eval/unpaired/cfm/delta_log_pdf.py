@@ -29,18 +29,18 @@ NBINS = 50
 QLO = 0.01
 QHI = 0.99
 
-base = Path(config.BASE_DIR) / "sasthana/Downscaling"
-ens_root = base / "GCM_pipeline_simplified/ALP-FINEv1.0/EnsPooled_CFM"
-mask_file = base / "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/Swiss_Mask_HR.nc"
+base = Path(config.BASE_DIR)
+ens_root = base / "RCM_pipeline"
+mask_file = base / "data/preprocessed/Swiss_Mask_HR.nc"
 
 OBS_CFG = {
     "pr": {
-        "file": base / "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/RhiresD_step1_latlon.nc",
+        "file": base / "data/preprocessed/RhiresD_step1_latlon.nc",
         "var": "RhiresD",
         "xlabel": "pr (mm/day)",
     },
     "tas": {
-        "file": base / "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/TabsD_step1_latlon.nc",
+        "file": base / "data/preprocessed/TabsD_step1_latlon.nc",
         "var": "TabsD",
         "xlabel": "tas (°C)",
     },
@@ -317,7 +317,7 @@ fig.subplots_adjust(bottom=0.12, top=0.92, wspace=0.12, hspace=0.18, left=0.08, 
 suffix = "delta_logpdf_facet_bc"
 
 
-out = base / f"Processing_and_Analysis_Scripts/MSE_Analysis_Simplified/BCSR_Stats/Figures/{suffix}.pdf"
+out = Path(__file__).parent / "Figures" / f"{suffix}.pdf"
 
 
 out.parent.mkdir(parents=True, exist_ok=True)

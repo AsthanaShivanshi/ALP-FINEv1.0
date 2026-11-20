@@ -177,11 +177,11 @@ def plot_acf_spatial_maps(
 
 
 def main() -> None:
-    base = Path(config.BASE_DIR) / "sasthana/Downscaling"
-    ds_root = base / "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold"
+    base = Path(config.BASE_DIR)
+    ds_root = base / "data/preprocessed"
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ens_root", default=str(base / "GCM_pipeline_simplified/ALP-FINEv1.0/Ensmeans_DDIM"))
+    ap.add_argument("--ens_root", default=str(base / "RCM_pipeline"))
     ap.add_argument("--obs_tas_file", default=str(ds_root / "TabsD_step1_latlon.nc"))
     ap.add_argument("--obs_pr_file", default=str(ds_root / "RhiresD_step1_latlon.nc"))
     ap.add_argument("--obs_tas_var", default="TabsD")
@@ -190,7 +190,7 @@ def main() -> None:
     ap.add_argument("--mask_hr_var", default="TabsD")
     ap.add_argument("--eval_start", type=int, default=2015)
     ap.add_argument("--eval_end", type=int, default=2023)
-    ap.add_argument("--plot_dir", default="MSE_Analysis_Simplified/BCSR_Stats_DDIM/Figures")
+    ap.add_argument("--plot_dir", default="Figures")
     args = ap.parse_args()
 
     plot_dir = Path(args.plot_dir)
@@ -229,7 +229,7 @@ def main() -> None:
         for model_name, val in diff_means.items():
             summary_diff.setdefault(model_name, {})[f"{var}_lag1_mean"] = val
 
-    tables_dir = Path("MSE_Analysis_Simplified/BCSR_Stats_DDIM/Tables")
+    tables_dir = Path("Tables")
     _save_summary_table(summary_abs, tables_dir, "autocorr_lag1_summary.csv", obs_row=obs_abs)
     _save_summary_table(summary_diff, tables_dir, "autocorr_lag1_summary_diff.csv")
 

@@ -43,8 +43,8 @@ def _method_marker(name: str) -> str:
 
 
 def plot_spearman(
-    in_csv: str | Path = "MSE_Analysis_Simplified/BCSR_Stats_DDIM/Tables/intervariable_spearman_2015_2023.csv",
-    out_pdf: str | Path = "MSE_Analysis_Simplified/BCSR_Stats_DDIM/Figures/intervariable_spearman_2015_2023.pdf",
+    in_csv: str | Path = "Tables/intervariable_spearman_2015_2023.csv",
+    out_pdf: str | Path = "Figures/intervariable_spearman_2015_2023.pdf",
     dpi: int = 400,
 ):
     apply_paper_style()
@@ -117,8 +117,8 @@ def plot_spearman(
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--in_csv", default="MSE_Analysis_Simplified/BCSR_Stats_DDIM/Tables/intervariable_spearman_2015_2023.csv")
-    ap.add_argument("--out_pdf", default="MSE_Analysis_Simplified/BCSR_Stats_DDIM/Figures/intervariable_spearman_2015_2023.pdf")
+    ap.add_argument("--in_csv", default="Tables/intervariable_spearman_2015_2023.csv")
+    ap.add_argument("--out_pdf", default="Figures/intervariable_spearman_2015_2023.pdf")
     ap.add_argument("--dpi", type=int, default=300)
     args = ap.parse_args()
 

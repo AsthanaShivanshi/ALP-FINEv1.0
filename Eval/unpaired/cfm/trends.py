@@ -143,14 +143,14 @@ def trend_change_stats(
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    base = Path(config.BASE_DIR) / "sasthana/Downscaling"
+    base = Path(config.BASE_DIR)
 
     parser = argparse.ArgumentParser(
         description="Compute historical versus scenario spatiotemporal statistics."
     )
     parser.add_argument(
         "--ens_root",
-        default=str(base / "GCM_pipeline_simplified/ALP-FINEv1.0/Ensmeans_CFM"),
+        default=str(base / "RCM_pipeline"),
     )
     parser.add_argument("--var", choices=["tas", "pr"], default=None)
     parser.add_argument(
@@ -197,7 +197,7 @@ def _resolve_out_csv(
         )
 
     return Path(
-        f"MSE_Analysis_Simplified/BCSR_Stats/Tables/"
+        f"Tables/"
         f"trend_{var}_{args.hist_start}_{args.hist_end}"
         f"_to_{args.scen_start}_{args.scen_end}.csv"
     )

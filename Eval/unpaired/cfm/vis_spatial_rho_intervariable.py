@@ -198,4 +198,4 @@ ls_proxies = [
 plt.ylim(y_min - 0.05 * yrange, y_max + 0.05 * yrange)
 
 plt.tight_layout()
-plt.savefig("MSE_Analysis_Simplified/BCSR_Stats/Figures/spearman_space_intervariable_rho.pdf", dpi=300)
+plt.savefig("Figures/spearman_space_intervariable_rho.pdf", dpi=300)

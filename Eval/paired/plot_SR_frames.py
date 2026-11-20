@@ -31,49 +31,43 @@ TIME_SLICE = slice("2015-01-01", "2023-12-31")
 
 DATA_SOURCES_PRECIP = {
     "Observations": {
-        "file": "data_1971_2023/HR_files_full/RhiresD_1971_2023.nc",
+        "file": "../../data/preprocessed/RhiresD_step1_latlon.nc",
         "var": "RhiresD",
         "sample": None,
     },
-
 
     "Coarse": {
-        "file": "../Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/RhiresD_step2_coarse.nc",
+        "file": "../../data/preprocessed/RhiresD_step2_coarse.nc",
         "var": "RhiresD",
         "sample": None,
     },
-
 
     "Bilinear": {
-        "file": "../Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/RhiresD_step3_interp_bilinear.nc",
+        "file": "../../data/preprocessed/RhiresD_step3_interp_bilinear.nc",
         "var": "RhiresD",
         "sample": None,
     },
 
-
     "UNet": {
-        "file": "../Downscaling_Models/DDIM_conditional_simplified/DDIM_downscaled_outputs/unet_downscaled_test_set_2015_2023.nc",
+        "file": "../../Downscaling_Models/UNet/UNet_downscaled_outputs/BILINEAR_unet_downscaled_test_set_2015_2023.nc",
         "var": "precip",
         "sample": None,
     },
 
-
     "Sample_2 (CFM)": {
-        "file": "../Downscaling_Models/FM_conditional_simplified/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc",
+        "file": "../../Downscaling_Models/CFM_conditional/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc",
         "var": "precip",
         "sample": 1,
     },
 
-
     "Sample_5 (CFM)": {
-        "file": "../Downscaling_Models/FM_conditional_simplified/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc",
+        "file": "../../Downscaling_Models/CFM_conditional/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc",
         "var": "precip",
         "sample": 4,
     },
 
-
     "Sample_10 (CFM)": {
-        "file": "../Downscaling_Models/FM_conditional_simplified/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc",
+        "file": "../../Downscaling_Models/CFM_conditional/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc",
         "var": "precip",
         "sample": 9,
     },
@@ -82,45 +76,41 @@ DATA_SOURCES_PRECIP = {
 
 DATA_SOURCES_TEMP = {
     "Observations": {
-        "file": "data_1971_2023/HR_files_full/TabsD_1971_2023.nc",
+        "file": "../../data/preprocessed/TabsD_step1_latlon.nc",
         "var": "TabsD",
         "sample": None,
     },
-
 
     "Coarse": {
-        "file": "../Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/TabsD_step2_coarse.nc",
+        "file": "../../data/preprocessed/TabsD_step2_coarse.nc",
         "var": "TabsD",
         "sample": None,
     },
-
 
     "Bilinear": {
-        "file": "../Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/TabsD_step3_interp_bilinear.nc",
+        "file": "../../data/preprocessed/TabsD_step3_interp_bilinear.nc",
         "var": "TabsD",
         "sample": None,
     },
 
-
     "UNet": {
-        "file": "../Downscaling_Models/DDIM_conditional_simplified/DDIM_downscaled_outputs/unet_downscaled_test_set_2015_2023.nc",
+        "file": "../../Downscaling_Models/UNet/UNet_downscaled_outputs/BILINEAR_unet_downscaled_test_set_2015_2023.nc",
         "var": "temp",
         "sample": None,
     },
 
-
     "Sample_1 (CFM)": {
-        "file": "../Downscaling_Models/FM_conditional_simplified/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc",
+        "file": "../../Downscaling_Models/CFM_conditional/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc",
         "var": "temp",
         "sample": 1,
     },
     "Sample_5 (CFM)": {
-        "file": "../Downscaling_Models/FM_conditional_simplified/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc",
+        "file": "../../Downscaling_Models/CFM_conditional/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc",
         "var": "temp",
         "sample": 4,
     },
     "Sample_10 (CFM)": {
-        "file": "../Downscaling_Models/FM_conditional_simplified/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc",
+        "file": "../../Downscaling_Models/CFM_conditional/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc",
         "var": "temp",
         "sample": 9,
     },
@@ -233,19 +223,15 @@ def add_ground_truth_border(ax):
     )
 
 
-def plot_sr_frames(variable, indices, output_dir="MSE_Analysis_Simplified/Paper_Stats/Figures"):
+def plot_sr_frames(variable, indices, output_dir=str(Path(__file__).parent / "Figures")):
 
     apply_paper_style()
 
     data_sources = get_data_sources(variable)
     variable_config = VARIABLE_CONFIG[variable]
 
-    mask_hr = load_mask(
-        "../Downscaling_Models/Dataset_Setup_I_Chronological_12km/Swiss_Mask_HR.nc"
-    )
-    mask_lr = load_mask(
-        "../Downscaling_Models/Dataset_Setup_I_Chronological_12km/Swiss_Mask_LR.nc"
-    )
+    mask_hr = load_mask("../../data/preprocessed/Swiss_Mask_HR.nc")
+    mask_lr = load_mask("../../data/preprocessed/Swiss_Mask_LR.nc")
 
     row_names = [
         source_name
@@ -437,7 +423,7 @@ def main():
     parser.add_argument(
         "--output_dir",
         type=str,
-        default="MSE_Analysis_Simplified/Paper_Stats/Figures",
+        default=str(Path(__file__).parent / "Figures"),
         help="Output directory",
     )
 

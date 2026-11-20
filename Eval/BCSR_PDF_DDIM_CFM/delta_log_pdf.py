@@ -31,19 +31,19 @@ NBINS = 50
 QLO = 0.01
 QHI = 0.99
 
-base = Path(config.BASE_DIR) / "sasthana/Downscaling"
-ens_root_cfm  = base / "GCM_pipeline_simplified/ALP-FINEv1.0/EnsPooled_CFM"
-ens_root_ddim = base / "GCM_pipeline_simplified/ALP-FINEv1.0/EnsPooled_DDIM"
-mask_file = base / "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/Swiss_Mask_HR.nc"
+base = Path(config.BASE_DIR)
+ens_root_cfm  = base / "RCM_pipeline"
+ens_root_ddim = base / "RCM_pipeline"
+mask_file = base / "data/preprocessed/Swiss_Mask_HR.nc"
 
 OBS_CFG = {
     "pr": {
-        "file": base / "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/RhiresD_step1_latlon.nc",
+        "file": base / "data/preprocessed/RhiresD_step1_latlon.nc",
         "var": "RhiresD",
         "xlabel": "pr (mm/day)",
     },
     "tas": {
-        "file": base / "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/TabsD_step1_latlon.nc",
+        "file": base / "data/preprocessed/TabsD_step1_latlon.nc",
         "var": "TabsD",
         "xlabel": "tas (°C)",
     },
@@ -52,7 +52,7 @@ OBS_CFG = {
 
 BC_FAMILIES = ["EQM", "CDF-t", "dOTC"]
 
-npz_dir = base / "Processing_and_Analysis_Scripts/MSE_Analysis_Simplified/BCSR_PDF_DDIM_CFM"
+npz_dir = Path(__file__).parent / "npz_outputs"
 
 
 def _safe_key(label: str) -> str:
@@ -393,7 +393,7 @@ fig.subplots_adjust(bottom=0.12, top=0.97, wspace=0.08, hspace=0.10, left=0.23, 
 suffix = "delta_logpdf_facet_bc_all_models"
 
 
-out = base / f"Processing_and_Analysis_Scripts/MSE_Analysis_Simplified/BCSR_PDF_DDIM_CFM/{suffix}.pdf"
+out = Path(__file__).parent / "Figures" / f"{suffix}.pdf"
 
 
 out.parent.mkdir(parents=True, exist_ok=True)

@@ -9,10 +9,10 @@ from plotstyle import apply_paper_style, save_figure, VARIABLE_COLORS
 import os
 
 
-ref_path = "../Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/RhiresD_step1_latlon.nc"
+ref_path = "../../data/preprocessed/RhiresD_step1_latlon.nc"
 etas = [0.0]
 downscaled_paths = [
-    f"../Downscaling_Models/FM_conditional_simplified/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc"
+    f"../../Downscaling_Models/CFM_conditional/FM_downscaled_outputs/L2_fm_downscaled_test_set_allframes_steps10_samples15.nc"
     for eta in etas
 ]
 

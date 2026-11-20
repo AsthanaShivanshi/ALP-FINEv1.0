@@ -126,7 +126,7 @@ def lagged_rho(
 
 
 def _load_obs(args: argparse.Namespace, loaded: Any) -> Dict[str, xr.DataArray]:
-    root = Path(config.BASE_DIR) / "sasthana/Downscaling/Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold"
+    root = Path(config.BASE_DIR) / "data/preprocessed"
     tas_file = Path(args.obs_tas_file) if args.obs_tas_file else root / "TabsD_step1_latlon.nc"
     pr_file = Path(args.obs_pr_file) if args.obs_pr_file else root / "RhiresD_step1_latlon.nc"
     with xr.open_dataset(tas_file) as ds:
@@ -156,7 +156,7 @@ def main() -> None:
     parser.add_argument("--min_lag", type=float, default=1)
     parser.add_argument("--realization_batch", type=int, default=1)
     parser.add_argument("--time_batch", type=int, default=300)
-    parser.add_argument("--out_dir", default="MSE_Analysis_Simplified/BCSR_Stats_DDIM/Correlogram_bcsr_csv/per_label_lagged_rho_1_4km")
+    parser.add_argument("--out_dir", default="Correlogram_bcsr_csv/per_label_lagged_rho_1_4km")
     parser.add_argument("--obs_tas_file", default=None)
     parser.add_argument("--obs_pr_file", default=None)
     parser.add_argument("--obs_tas_var", default="TabsD")

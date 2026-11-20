@@ -11,13 +11,12 @@
 
 module load python
 
-source ../Downscaling_Models/diffscaler.sh
-
-cd ../Processing_and_Analysis_Scripts
-
+cd "$(dirname "${BASH_SOURCE[0]}")"
+source ../../../Downscaling_Models/DDIM_conditional/source_alpfine.sh
 
 
-python MSE_Analysis_Simplified/BCSR_Stats_DDIM/metrics_table_4.py \
+
+python metrics_table_4.py \
   --mode rapsd \
   --eval_start 2015 \
   --eval_end 2023 \

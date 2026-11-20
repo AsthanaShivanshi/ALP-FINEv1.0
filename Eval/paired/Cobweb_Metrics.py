@@ -293,21 +293,21 @@ def gridwise_temporal_pitd(obs, ens_pred, bins=20, n_jobs=-1, mask=None):
 
 #targets
 
-test_temp=(xr.open_dataset("data_1971_2023/HR_files_full/TabsD_1971_2023.nc")["TabsD"].sel(time=slice("2015-01-01", "2023-12-31")))
-test_precip=(xr.open_dataset("data_1971_2023/HR_files_full/RhiresD_1971_2023.nc")["RhiresD"].sel(time=slice("2015-01-01", "2023-12-31")))
+test_temp=(xr.open_dataset("../../data/preprocessed/TabsD_step1_latlon.nc")["TabsD"].sel(time=slice("2015-01-01", "2023-12-31")))
+test_precip=(xr.open_dataset("../../data/preprocessed/RhiresD_step1_latlon.nc")["RhiresD"].sel(time=slice("2015-01-01", "2023-12-31")))
 
 
 
 #Masks
 
-Swiss_Mask_LR=xr.open_dataset("../Downscaling_Models/Dataset_Setup_I_Chronological_12km/Swiss_Mask_LR.nc")["TabsD"]
-Swiss_Mask_HR=xr.open_dataset("../Downscaling_Models/Dataset_Setup_I_Chronological_12km/Swiss_Mask_HR.nc")["TabsD"]
+Swiss_Mask_LR=xr.open_dataset("../../data/preprocessed/Swiss_Mask_LR.nc")["TabsD"]
+Swiss_Mask_HR=xr.open_dataset("../../data/preprocessed/Swiss_Mask_HR.nc")["TabsD"]
 
 
 #Coarse
 
-test_coarse_temp=(xr.open_dataset("../Downscaling_Models/Dataset_Setup_I_Chronological_12km/TabsD_step2_coarse.nc")["TabsD"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_LR)
-test_coarse_precip=(xr.open_dataset("../Downscaling_Models/Dataset_Setup_I_Chronological_12km/RhiresD_step2_coarse.nc")["RhiresD"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_LR)
+test_coarse_temp=(xr.open_dataset("../../data/preprocessed/TabsD_step2_coarse.nc")["TabsD"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_LR)
+test_coarse_precip=(xr.open_dataset("../../data/preprocessed/RhiresD_step2_coarse.nc")["RhiresD"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_LR)
 
 #????Same grid necesary for image metrics. 
 test_coarse_temp_interp = test_coarse_temp.interp_like(Swiss_Mask_HR, method="nearest")
@@ -316,15 +316,15 @@ test_coarse_precip_interp = test_coarse_precip.interp_like(Swiss_Mask_HR, method
 
 #Bilinear files
 
-test_temp_bilinear=(xr.open_dataset("../Downscaling_Models/Dataset_Setup_I_Chronological_12km/TabsD_step3_interp_bilinear.nc")["TabsD"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
-test_precip_bilinear=(xr.open_dataset("../Downscaling_Models/Dataset_Setup_I_Chronological_12km/RhiresD_step3_bilinear.nc")["RhiresD"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
+test_temp_bilinear=(xr.open_dataset("../../data/preprocessed/TabsD_step3_interp_bilinear.nc")["TabsD"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
+test_precip_bilinear=(xr.open_dataset("../../data/preprocessed/RhiresD_step3_bilinear.nc")["RhiresD"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
 test_temp_bilinear=test_temp_bilinear.where(Swiss_Mask_HR)
 test_precip_bilinear=test_precip_bilinear.where(Swiss_Mask_HR)
 
 #Bicubic files
 
-test_temp_bicubic=(xr.open_dataset("../Downscaling_Models/Dataset_Setup_I_Chronological_12km/TabsD_step3_interp_bicubic.nc")["TabsD"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
-test_precip_bicubic=(xr.open_dataset("../Downscaling_Models/Dataset_Setup_I_Chronological_12km/RhiresD_step3_interp_bicubic.nc")["RhiresD"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
+test_temp_bicubic=(xr.open_dataset("../../data/preprocessed/TabsD_step3_interp_bicubic.nc")["TabsD"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
+test_precip_bicubic=(xr.open_dataset("../../data/preprocessed/RhiresD_step3_interp_bicubic.nc")["RhiresD"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
 
 test_temp_bicubic=test_temp_bicubic.where(Swiss_Mask_HR)
 test_precip_bicubic=test_precip_bicubic.where(Swiss_Mask_HR)
@@ -333,8 +333,8 @@ test_precip_bicubic=test_precip_bicubic.where(Swiss_Mask_HR)
 
 
 #Unet
-test_temp_unet=(xr.open_dataset("../Downscaling_Models/output_inference/unet_downscaled_test_set_2015_2023.nc")["temp"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
-test_precip_unet=(xr.open_dataset("../Downscaling_Models/output_inference/unet_downscaled_test_set_2015_2023.nc")["precip"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
+test_temp_unet=(xr.open_dataset("../../Downscaling_Models/UNet/UNet_downscaled_outputs/BILINEAR_unet_downscaled_test_set_2015_2023.nc")["temp"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
+test_precip_unet=(xr.open_dataset("../../Downscaling_Models/UNet/UNet_downscaled_outputs/BILINEAR_unet_downscaled_test_set_2015_2023.nc")["precip"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
 test_temp_unet=test_temp_unet.where(Swiss_Mask_HR)
 test_precip_unet=test_precip_unet.where(Swiss_Mask_HR)
 
@@ -342,16 +342,16 @@ test_precip_unet=test_precip_unet.where(Swiss_Mask_HR)
 
 #DDIM files
 
-test_temp_ddim=(xr.open_dataset("../Downscaling_Models/output_inference/ddim_downscaled_test_set_S30_samples10_eta0.0.nc")["temp"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
-test_precip_ddim=(xr.open_dataset("../Downscaling_Models/output_inference/ddim_downscaled_test_set_S30_samples10_eta0.0.nc")["precip"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
+test_temp_ddim=(xr.open_dataset("../../Downscaling_Models/DDIM_conditional/DDIM_downscaled_outputs/L2_ddim_downscaled_test_set_S30_samples10_eta0.0.nc")["temp"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
+test_precip_ddim=(xr.open_dataset("../../Downscaling_Models/DDIM_conditional/DDIM_downscaled_outputs/L2_ddim_downscaled_test_set_S30_samples10_eta0.0.nc")["precip"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
 test_temp_ddim=test_temp_ddim.where(Swiss_Mask_HR)
 test_precip_ddim=test_precip_ddim.where(Swiss_Mask_HR)
 
 
 #DDIm median files
 
-test_temp_ddim_median=(xr.open_dataset("../Downscaling_Models/output_inference/ddim_downscaled_test_set_S30_samples10_eta0.0_median.nc")["temp"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
-test_precip_ddim_median=(xr.open_dataset("../Downscaling_Models/output_inference/ddim_downscaled_test_set_S30_samples10_eta0.0_median.nc")["precip"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
+test_temp_ddim_median=(xr.open_dataset("../../Downscaling_Models/DDIM_conditional/DDIM_downscaled_outputs/L2_ddim_downscaled_test_set_S30_samples10_eta0.0_median.nc")["temp"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
+test_precip_ddim_median=(xr.open_dataset("../../Downscaling_Models/DDIM_conditional/DDIM_downscaled_outputs/L2_ddim_downscaled_test_set_S30_samples10_eta0.0_median.nc")["precip"].sel(time=slice("2015-01-01", "2023-12-31"))).where(Swiss_Mask_HR)
 
 
 #--------------------------------------------------------------------#

@@ -440,7 +440,7 @@ def main():
     fig.suptitle(f"{mlabel} | {args.model} | {args.scenario} | {str(target_time)[:10]}", fontsize=13, fontweight="bold")
 
     out = Path(args.out) if args.out else (
-        Path("MSE_Analysis_Simplified") / "BCSR_Stats_DDIM" / "Figures" / f"frames_2col_{mlabel}_{args.model}_{args.scenario}_{args.var}_{str(target_time)[:10]}.pdf"
+        Path(__file__).parent / "Figures" / f"frames_2col_{mlabel}_{args.model}_{args.scenario}_{args.var}_{str(target_time)[:10]}.pdf"
     )
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out, dpi=600, bbox_inches="tight")

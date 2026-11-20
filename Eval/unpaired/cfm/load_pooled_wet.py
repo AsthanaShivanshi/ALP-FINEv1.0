@@ -39,7 +39,7 @@ class LoadedPooled:
 
 
 def _default_base_dir() -> Path:
-    return Path(config.BASE_DIR) / "sasthana/Downscaling"
+    return Path(config.BASE_DIR)
 
 
 def _sanitize(da: xr.DataArray, var: str) -> xr.DataArray:
@@ -115,40 +115,40 @@ def _filter_by_gcm(da: xr.DataArray, gcm: str | None) -> xr.DataArray:
 def _build_case_templates() -> Dict[str, List[str]]:
     return {
         "EQM + Bilinear": [
-            "BC+SR/Bilinear/EQM_C/historical/day/{var}/v20250415/MME_pooled_EQM_C_historical_{var}_*.nc",
-            "BC+SR/Bilinear/EQM_C/ssp370/day/{var}/v20250415/MME_pooled_EQM_C_ssp370_{var}_*.nc",
+            "BC_SR/Bilinear/EQM_C/historical/day/{var}/v20250415/MME_pooled_EQM_C_historical_{var}_*.nc",
+            "BC_SR/Bilinear/EQM_C/ssp370/day/{var}/v20250415/MME_pooled_EQM_C_ssp370_{var}_*.nc",
         ],
         "CDF-t + Bilinear": [
-            "BC+SR/Bilinear/CDF-t/historical/day/{var}/v20250415/MME_pooled_CDF-t_historical_{var}_*.nc",
-            "BC+SR/Bilinear/CDF-t/ssp370/day/{var}/v20250415/MME_pooled_CDF-t_ssp370_{var}_*.nc",
+            "BC_SR/Bilinear/CDF-t/historical/day/{var}/v20250415/MME_pooled_CDF-t_historical_{var}_*.nc",
+            "BC_SR/Bilinear/CDF-t/ssp370/day/{var}/v20250415/MME_pooled_CDF-t_ssp370_{var}_*.nc",
         ],
         "dOTC + Bilinear": [
-            "BC+SR/Bilinear/dOTC/historical/day/{var}/v20250415/MME_pooled_dOTC_historical_{var}_*.nc",
-            "BC+SR/Bilinear/dOTC/ssp370/day/{var}/v20250415/MME_pooled_dOTC_ssp370_{var}_*.nc",
+            "BC_SR/Bilinear/dOTC/historical/day/{var}/v20250415/MME_pooled_dOTC_historical_{var}_*.nc",
+            "BC_SR/Bilinear/dOTC/ssp370/day/{var}/v20250415/MME_pooled_dOTC_ssp370_{var}_*.nc",
         ],
         "EQM + Bilinear + U-Net": [
-            "BC+SR/Bilinear_UNet/EQM_C/historical/day/{var}/v20250415/MME_pooled_EQM_C_historical_{var}_*.nc",
-            "BC+SR/Bilinear_UNet/EQM_C/ssp370/day/{var}/v20250415/MME_pooled_EQM_C_ssp370_{var}_*.nc",
+            "BC_SR/Bilinear_UNet/EQM_C/historical/day/{var}/v20250415/MME_pooled_EQM_C_historical_{var}_*.nc",
+            "BC_SR/Bilinear_UNet/EQM_C/ssp370/day/{var}/v20250415/MME_pooled_EQM_C_ssp370_{var}_*.nc",
         ],
         "CDF-t + Bilinear + U-Net": [
-            "BC+SR/Bilinear_UNet/CDF-t/historical/day/{var}/v20250415/MME_pooled_CDF-t_historical_{var}_*.nc",
-            "BC+SR/Bilinear_UNet/CDF-t/ssp370/day/{var}/v20250415/MME_pooled_CDF-t_ssp370_{var}_*.nc",
+            "BC_SR/Bilinear_UNet/CDF-t/historical/day/{var}/v20250415/MME_pooled_CDF-t_historical_{var}_*.nc",
+            "BC_SR/Bilinear_UNet/CDF-t/ssp370/day/{var}/v20250415/MME_pooled_CDF-t_ssp370_{var}_*.nc",
         ],
         "dOTC + Bilinear + U-Net": [
-            "BC+SR/Bilinear_UNet/dOTC/historical/day/{var}/v20250415/MME_pooled_dOTC_historical_{var}_*.nc",
-            "BC+SR/Bilinear_UNet/dOTC/ssp370/day/{var}/v20250415/MME_pooled_dOTC_ssp370_{var}_*.nc",
+            "BC_SR/Bilinear_UNet/dOTC/historical/day/{var}/v20250415/MME_pooled_dOTC_historical_{var}_*.nc",
+            "BC_SR/Bilinear_UNet/dOTC/ssp370/day/{var}/v20250415/MME_pooled_dOTC_ssp370_{var}_*.nc",
         ],
         "EQM + Bilinear + U-Net + CFM": [
-            "BC+SR/Bilinear_UNet_CFM/EQM_C/historical/day/{var}/v20250415/MME_pooled_EQM_C_historical_{var}_*.nc",
-            "BC+SR/Bilinear_UNet_CFM/EQM_C/ssp370/day/{var}/v20250415/MME_pooled_EQM_C_ssp370_{var}_*.nc",
+            "BC_SR/Bilinear_UNet_CFM/EQM_C/historical/day/{var}/v20250415/MME_pooled_EQM_C_historical_{var}_*.nc",
+            "BC_SR/Bilinear_UNet_CFM/EQM_C/ssp370/day/{var}/v20250415/MME_pooled_EQM_C_ssp370_{var}_*.nc",
         ],
         "CDF-t + Bilinear + U-Net + CFM": [
-            "BC+SR/Bilinear_UNet_CFM/CDF-t/historical/day/{var}/v20250415/MME_pooled_CDF-t_historical_{var}_*.nc",
-            "BC+SR/Bilinear_UNet_CFM/CDF-t/ssp370/day/{var}/v20250415/MME_pooled_CDF-t_ssp370_{var}_*.nc",
+            "BC_SR/Bilinear_UNet_CFM/CDF-t/historical/day/{var}/v20250415/MME_pooled_CDF-t_historical_{var}_*.nc",
+            "BC_SR/Bilinear_UNet_CFM/CDF-t/ssp370/day/{var}/v20250415/MME_pooled_CDF-t_ssp370_{var}_*.nc",
         ],
         "dOTC + Bilinear + U-Net + CFM": [
-            "BC+SR/Bilinear_UNet_CFM/dOTC/historical/day/{var}/v20250415/MME_pooled_dOTC_historical_{var}_*.nc",
-            "BC+SR/Bilinear_UNet_CFM/dOTC/ssp370/day/{var}/v20250415/MME_pooled_dOTC_ssp370_{var}_*.nc",
+            "BC_SR/Bilinear_UNet_CFM/dOTC/historical/day/{var}/v20250415/MME_pooled_dOTC_historical_{var}_*.nc",
+            "BC_SR/Bilinear_UNet_CFM/dOTC/ssp370/day/{var}/v20250415/MME_pooled_dOTC_ssp370_{var}_*.nc",
         ],
         "fine-scale EQM": [
             "BC/EQM/historical/day/{var}/v20250415/MME_pooled_EQM_historical_{var}_*.nc",
@@ -305,8 +305,8 @@ def load_all_pooled_masked_defaults(
 ) -> LoadedPooled:
     base = _default_base_dir()
     return load_all_pooled_masked(
-        ens_root=base / "GCM_pipeline_simplified/ALP-FINEv1.0/EnsPooled_CFM",
-        mask_hr_file=base / "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/Swiss_Mask_HR.nc",
+        ens_root=base / "RCM_pipeline",
+        mask_hr_file=base / "data/preprocessed/Swiss_Mask_HR.nc",
         eval_start=eval_start,
         eval_end=eval_end,
         variables=variables,

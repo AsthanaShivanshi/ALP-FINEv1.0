@@ -8,7 +8,7 @@
 #SBATCH --mem=256G
 #SBATCH --partition=cpu
 
-source ../Downscaling_Models/diffscaler.sh
+source ../../Downscaling_Models/DDIM_conditional/source_alpfine.sh
 
 export PYTHONPATH="$PROJECT_DIR"
 
@@ -21,19 +21,19 @@ export PYTHONUNBUFFERED=1
 export HYDRA_FULL_ERROR=1
 
 
-cd ../Processing_and_Analysis_Scripts
+cd "$(dirname "$0")"
 
 which python
 
 python -c "import wandb; print(wandb.__version__)"
 
 
-#python MSE_Analysis_Simplified/Paper_Stats/cobweb_metrics.py
+#python cobweb_metrics.py
 
-#python MSE_Analysis_Simplified/Paper_Stats/rapsd.py
+#python rapsd.py
 
-#python MSE_Analysis_Simplified/Paper_Stats/rapsd_plot.py
+#python rapsd_plot.py
 
-#python MSE_Analysis_Simplified/Paper_Stats/FSS.py
+#python FSS.py
 
-python MSE_Analysis_Simplified/Paper_Stats/plot_pdfs.py
+python plot_pdfs.py

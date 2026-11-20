@@ -18,7 +18,4 @@ export LD_PRELOAD="$CONDA_PREFIX/lib/libstdc++.so.6${LD_PRELOAD:+:$LD_PRELOAD}"
 export PYTHONUNBUFFERED=1
 export HYDRA_FULL_ERROR=1
 
-cd "$PROJECT_DIR/DDIM_conditional_simplified"
-
-
-python inference_allframes_etaxx.py --S 30 --num_samples 10 
+python inference_allframes_etaxx.py --S 30 --num_samples 10

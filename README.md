@@ -13,9 +13,11 @@ mamba env create -f alpfine.yml
 mamba activate alpfine
 ```
 
-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
 
 2. ## Preprocessing MeteoSwiss Spatial Analysis (MCH, OBS) for training the SR models
+
+> **Run from:** `Preprocessing/`
 
 Preprocessing scripts are provided under `ALP-FINEv1.0/Preprocessing`. The bicubic and bilinear interpolation bash scripts are used alongside `processing_dataset_1971_2023_12km.py`. Note that preprocessing may differ slightly depending on the data source (NAS server or MeteoSwiss Open Data Portal).
 
@@ -39,10 +41,11 @@ Downscaling/ALP-FINEv1.0/data/ :
   elevation.tif
 ```
 
-All trained model checkpoints are saved to `trained_ckpts/` at the repository root. Pass the absolute path via `paths.ckpt_dir` when training. Pre-trained UNet checkpoints are provided there for direct inference (see section 6).
 
 
 3. ## Training the SR models for "paired" super resolution (SR)
+
+> **Run from:** `Downscaling_Models/UNet/`, `Downscaling_Models/DDIM_conditional/`, or `Downscaling_Models/CFM_conditional/` respectively.
 
 Data paths are defined per model under `Downscaling/ALP-FINEv1.0/Downscaling_Models/<Model_Name>/configs/paths/`. Hyperparameters can be overridden from the command line or via the config YAML (`ALP-FINEv1.0/Downscaling_Models/<Model_Name>/configs/<Model YAML file>.yaml`).
 
@@ -62,7 +65,7 @@ Checkpoints are saved under `ALP-FINEv1.0/Downscaling_Models/UNet/trained_ckpts`
 
 At inference, run `ALP-FINEv1.0/Downscaling_Models/UNet/Inference_UNet_bilinear.py`. Outputs are saved under `ALP-FINEv1.0/Downscaling_Models/UNet/UNet_downscaled_outputs`.
 
-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
 
 ### DDIM and CFM : running generative super resolution models
 
@@ -89,9 +92,11 @@ At inference, three scripts exist per model:
  `inference_single_frame_hierarchy.py`  Single-frame inference, mostly for visual inspection
  `experiment_Nsteps_Nsamples.py`  Sensitivity experiments for selecting number of steps and samples per frame
 
-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
 
 4. ## Bias-correcting RegCM5.0 CORDEX-CMIP6 runs over Switzerland
+
+> **Run from:** `RCM_pipeline/`
 
 All scripts are in `RCM_pipeline/BC_methods/`. BC is applied at the coarse EUR-12 grid before SR inference. Paths are centrally managed via environment variables in `RCM_pipeline/BC_methods/config.py` — set these before running anything. Expected output directories:
 
@@ -145,7 +150,7 @@ All BC outputs are saved to `RCM_pipeline/BC/` and serve as input to SR inferenc
 
 All scripts are in `RCM_pipeline/SR_downscaling/`. Ensure `BASE_DIR` is set in the config before running. SR inference is a two-stage pipeline applied to all three BC methods (EQM_C, CDF-t, dOTC) for all model runs (EC-Earth3-Veg, MPI-ESM1-2-HR, NorESM2-MM):
 
-1. **Bilinear interpolation + UNet SR** — deterministic, full 1981–2100 period
+1. **Bilinear interpolation + UNet SR** — deterministic, full 1981–2099 period
 2. **DDIM or CFM stochastic SR**
 
 CAUTION : Ensure the following checkpoints are available before running inference on the bias-corrected runs:
@@ -191,16 +196,17 @@ Structure: similar to DDIM. Number of samples and integration/denoising steps ca
 bash RCM_pipeline/SR_downscaling/debug.sh
 ```
 
-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+
 
 5. ## Evaluation metrics for paired and unpaired cases (PENDING finalisation of plots)
+
+> **Run from:** each script's own subdirectory (`Eval/paired/`, `Eval/unpaired/cfm/`, `Eval/unpaired/ddim/`, `Eval/BCSR_PDF_DDIM_CFM/`).
 
 CAUTION : 
 
 For calculating the metrics on ALP-FINEv1.0, we first pool all samples / calculate their ensemble mean. These ensemble means/pooled ensembles will then be used to calculate the respective metrics for Kiviuat
 
 ```bash
-# (Bilinear, UNet, DDIM separately, preserves folder structure)
 
 sbatch RCM_pipeline/SR_downscaling/run_summary_stats_DDIM.sh
 
@@ -214,7 +220,7 @@ Pooled ensemble outputs will be saved to : `RCM_pipeline/EnsPooled_CFM/` or `RCM
 
 ```
 Eval/
-├── paired/                  paired SR vs OBS metrics (RMSE, SSIM, CRPS, FSS, RAPSD, PIT, PDFs)
+├── paired/                  paired SR  metrics (RMSE, SSIM, CRPS, RAPSD, PIT, PDFs)
 ├── unpaired/
 │   ├── ddim/                distributional eval of DDIM BC+SR ensemble
 │   └── cfm/                 distributional eval of CFM BC+SR ensemble (mirrors ddim/)
@@ -222,7 +228,6 @@ Eval/
 ```
 
 
-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 6. ## Zenodo releases (PENDING)
 
@@ -230,14 +235,13 @@ Release Zenodo link (archives with explanation)
 release projections
 
 
-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
 
 7.	## Pedagogical notebook (Pending finalisation)
 
 Jupyter notebooks reproducing the key figures from the paper are in `ALP-FINEv1.0/Notebooks/`. They read pre-computed outputs (CSVs, NPZs) from `ALP-FINEv1.0/archives/`, which contains all intermediate data required to produce the figures without re-running the full pipeline. The `archives/` folder has been released on Zenodo (see section 6). Download and unzip it into `ALP-FINEv1.0/`, then run the notebooks:
 
 ```bash
-unzip archives.zip -d ALP-FINEv1.0/archives/
+tar xvzf archives.tar.gz -C ALP-FINEv1.0/
  ```
 
-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+

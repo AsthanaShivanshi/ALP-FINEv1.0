@@ -12,24 +12,20 @@
 
 module load python
 
-source ../Downscaling_Models/diffscaler.sh
-
-cd ../Processing_and_Analysis_Scripts
-
+cd "$(dirname "${BASH_SOURCE[0]}")"
+source ../../../Downscaling_Models/DDIM_conditional/source_alpfine.sh
 
 
-#python MSE_Analysis_Simplified/BCSR_Stats/trends.py \
-  #--mask_hr_file ../Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/Swiss_Mask_HR.nc
 
-#python MSE_Analysis_Simplified/BCSR_Stats/metrics_table_4.py \
+#python trends.py
+
+#python metrics_table_4.py \
 #  --mode pss \
 #  --eval_start 2015 \
 #  --eval_end 2023 \
 # --verbose_loader
 
-
-
-#python MSE_Analysis_Simplified/BCSR_Stats/metrics_table_4.py \
+#python metrics_table_4.py \
 #  --mode mbe \
 #  --eval_start 2015 \
 #  --eval_end 2023 \
@@ -40,25 +36,20 @@ cd ../Processing_and_Analysis_Scripts
 
 #with Ensmeans  : needs time series.
 
-
-#python MSE_Analysis_Simplified/BCSR_Stats/spearman_spatial_table.py \
-#  --mask_hr_file ../Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/Swiss_Mask_HR.nc \
+#python spearman_spatial_table.py \
 #  --eval_start 2015 \
 #  --eval_end 2023 \
-#  --plot_dir MSE_Analysis_Simplified/BCSR_Stats/Figures
+#  --plot_dir Figures
 
-
-
-#python MSE_Analysis_Simplified/BCSR_Stats/Autocorrelation_Spatial_Table.py \
-#  --mask_hr_file ../Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/Swiss_Mask_HR.nc \
+#python Autocorrelation_Spatial_Table.py \
 #  --eval_start 2015 \
 #  --eval_end 2023 \
-#  --plot_dir MSE_Analysis_Simplified/BCSR_Stats/Figures
+#  --plot_dir Figures
 
 
-python MSE_Analysis_Simplified/BCSR_Stats/delta_log_pdf.py
+python delta_log_pdf.py
 
-#python MSE_Analysis_Simplified/BCSR_Stats/log_pdf_facet.py
+#python log_pdf_facet.py
 
 
 #------#

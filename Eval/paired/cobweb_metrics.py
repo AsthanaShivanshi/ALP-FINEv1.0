@@ -13,16 +13,19 @@ from rapsd import rapsd_timewise, _ralsd
 
 SCRIPT_PATH = Path(__file__).resolve()
 PAPER_STATS_DIR = SCRIPT_PATH.parent
-PROCESSING_ROOT = PAPER_STATS_DIR.parent.parent.parent
+PROCESSING_ROOT = PAPER_STATS_DIR.parent.parent  # ALP-FINEv1.0/
 
 START = "2015-01-01"
 END = "2023-12-31"
 SAMPLE_DIMS = ("member", "sample", "samples")
 
-# SSIM: Wang et al. (2004) standard settings; fixed data range per variable (set in main from obs)
+# SSIM: Wang et al. (2004), using ss package. 
+
 SSIM_SIGMA = 1.5
-SSIM_WIN = 11  # = 2*int(3.5*sigma+0.5)+1 for sigma=1.5
+SSIM_WIN = 11 
 SSIM_DATA_RANGE: dict[str, float] = {}
+
+
 _CURRENT = {"variable": "temp"}
 
 
@@ -62,7 +65,9 @@ def _mean(x) -> float:
 
 
 def _frame_to_ensemble(pred_frame: xr.DataArray) -> np.ndarray:
+
     # Deterministic models -> 1-member ensemble; crps_ensemble == MAE
+    
     sd = _sample_dim(pred_frame)
     if sd is None:
         return pred_frame.values[None, ...]
@@ -208,44 +213,42 @@ def _row(
 
 
 def main() -> None:
-    NOTHR    = "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold"
-    DDIM_OUT = "Downscaling_Models/DDIM_conditional_simplified/DDIM_downscaled_outputs"
-    FM_OUT   = "Downscaling_Models/FM_conditional_simplified/FM_downscaled_outputs"
+    DATA     = "data/preprocessed"
+    DDIM_OUT = "Downscaling_Models/DDIM_conditional/DDIM_downscaled_outputs"
+    FM_OUT   = "Downscaling_Models/CFM_conditional/FM_downscaled_outputs"
+    UNET_OUT = "Downscaling_Models/UNet/UNet_downscaled_outputs"
 
     mask_lr = _load_mask(
-        PROCESSING_ROOT / "Downscaling_Models/Dataset_Setup_I_Chronological_12km/Swiss_Mask_LR.nc",
-        "TabsD",
+        PROCESSING_ROOT / DATA / "Swiss_Mask_LR.nc", "TabsD",
     )
     mask_hr = _load_mask(
-        PROCESSING_ROOT / NOTHR / "Swiss_Mask_HR.nc", "TabsD",
+        PROCESSING_ROOT / DATA / "Swiss_Mask_HR.nc", "TabsD",
     )
 
     ddim_nc = PROCESSING_ROOT / DDIM_OUT / "L2_ddim_downscaled_test_set_S30_samples10_eta0.0.nc"
-    unet_nc = PROCESSING_ROOT / DDIM_OUT / "unet_downscaled_test_set_2015_2023.nc"
-    cfm_nc  = PROCESSING_ROOT / FM_OUT  / "L2_fm_downscaled_test_set_allframes_steps10_samples15.nc"
+    unet_nc = PROCESSING_ROOT / UNET_OUT / "BILINEAR_unet_downscaled_test_set_2015_2023.nc"
+    cfm_nc  = PROCESSING_ROOT / FM_OUT   / "L2_fm_downscaled_test_set_allframes_steps10_samples15.nc"
 
-    # Load obs only to set SSIM data range, then release before the main loop
-    _obs_temp   = _load_field(PROCESSING_ROOT / NOTHR / "TabsD_step1_latlon.nc",   "TabsD",   mask_hr)
-    _obs_precip = _load_field(PROCESSING_ROOT / NOTHR / "RhiresD_step1_latlon.nc", "RhiresD", mask_hr, clip=True)
+    _obs_temp   = _load_field(PROCESSING_ROOT / DATA / "TabsD_step1_latlon.nc",   "TabsD",   mask_hr)
+    _obs_precip = _load_field(PROCESSING_ROOT / DATA / "RhiresD_step1_latlon.nc", "RhiresD", mask_hr, clip=True)
     SSIM_DATA_RANGE["temp"]   = float(_obs_temp.max()   - _obs_temp.min())
     SSIM_DATA_RANGE["precip"] = float(_obs_precip.max() - _obs_precip.min())
     del _obs_temp, _obs_precip
 
-    # Lazy specs: (name, path, var, mask, clip, n_limit)
-    # coarse needs LR mask + interp; everything else uses HR mask directly
+    # Lazy specs: (name, path, var, clip, model_defs)
     VAR_DEFS = [
-        ("temp", PROCESSING_ROOT / NOTHR / "TabsD_step1_latlon.nc", "TabsD", False, [
-            ("Coarse",   PROCESSING_ROOT / NOTHR    / "TabsD_step2_coarse.nc",          "TabsD",  False, None, True),
-            ("Bicubic",  PROCESSING_ROOT / NOTHR    / "TabsD_step3_interp_bicubic.nc",  "TabsD",  False, None, False),
-            ("Bilinear", PROCESSING_ROOT / NOTHR    / "TabsD_step3_interp_bilinear.nc", "TabsD",  False, None, False),
+        ("temp", PROCESSING_ROOT / DATA / "TabsD_step1_latlon.nc", "TabsD", False, [
+            ("Coarse",   PROCESSING_ROOT / DATA / "TabsD_step2_coarse.nc",          "TabsD",  False, None, True),
+            ("Bicubic",  PROCESSING_ROOT / DATA / "TabsD_step3_interp_bicubic.nc",  "TabsD",  False, None, False),
+            ("Bilinear", PROCESSING_ROOT / DATA / "TabsD_step3_interp_bilinear.nc", "TabsD",  False, None, False),
             ("UNet",     unet_nc, "temp",   False, None,  False),
             ("DDIM",     ddim_nc, "temp",   False, None,  False),
             ("CFM",      cfm_nc,  "temp",   False, 10,    False),
         ]),
-        ("precip", PROCESSING_ROOT / NOTHR / "RhiresD_step1_latlon.nc", "RhiresD", True, [
-            ("Coarse",   PROCESSING_ROOT / NOTHR    / "RhiresD_step2_coarse.nc",          "RhiresD", True, None, True),
-            ("Bicubic",  PROCESSING_ROOT / NOTHR    / "RhiresD_step3_interp_bicubic.nc",  "RhiresD", True, None, False),
-            ("Bilinear", PROCESSING_ROOT / NOTHR    / "RhiresD_step3_interp_bilinear.nc", "RhiresD", True, None, False),
+        ("precip", PROCESSING_ROOT / DATA / "RhiresD_step1_latlon.nc", "RhiresD", True, [
+            ("Coarse",   PROCESSING_ROOT / DATA / "RhiresD_step2_coarse.nc",          "RhiresD", True, None, True),
+            ("Bicubic",  PROCESSING_ROOT / DATA / "RhiresD_step3_interp_bicubic.nc",  "RhiresD", True, None, False),
+            ("Bilinear", PROCESSING_ROOT / DATA / "RhiresD_step3_interp_bilinear.nc", "RhiresD", True, None, False),
             ("UNet",     unet_nc, "precip", True,  None,  False),
             ("DDIM",     ddim_nc, "precip", True,  None,  False),
             ("CFM",      cfm_nc,  "precip", True,  10,    False),

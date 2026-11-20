@@ -251,11 +251,7 @@ def _load_obs(
     args: argparse.Namespace,
     loaded: Any,
 ) -> Dict[str, xr.DataArray]:
-    root = (
-        Path(config.BASE_DIR)
-        / "sasthana/Downscaling/Downscaling_Models/"
-        "Dataset_Setup_I_Chronological_12km_No_Threshold"
-    )
+    root = Path(config.BASE_DIR) / "data/preprocessed"
 
     tas_file = (
         Path(args.obs_tas_file)
@@ -316,7 +312,7 @@ def main() -> None:
     parser.add_argument("--eval_end", type=int, default=2023)
     parser.add_argument(
         "--out_dir",
-        default="MSE_Analysis_Simplified/BCSR_Stats/TP_Rho_bcsr_csv/per_label_csv",
+        default="TP_Rho_bcsr_csv/per_label_csv",
     )
     parser.add_argument("--obs_tas_file", default=None)
     parser.add_argument("--obs_pr_file", default=None)

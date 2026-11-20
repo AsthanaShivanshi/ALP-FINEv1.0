@@ -17,7 +17,7 @@ QHI   = 0.99
 
 SCRIPT_PATH    = Path(__file__).resolve()
 PAPER_STATS_DIR = SCRIPT_PATH.parent
-PROCESSING_ROOT = PAPER_STATS_DIR.parent.parent.parent
+PROCESSING_ROOT = PAPER_STATS_DIR.parent.parent  # ALP-FINEv1.0/
 
 MODEL_STYLES = {
     "UNet": dict(color="#CC79A7", ls=(0, (7, 2, 1, 2)), lw=2.3, alpha=0.85, zorder=5),
@@ -104,44 +104,29 @@ def _hist_logpdf(
 
 def plot_delta_pdfs(out_dir: Path | None = None) -> plt.Figure:
 
-    mask_lr = _load_mask(
-        PROCESSING_ROOT / "Downscaling_Models/Dataset_Setup_I_Chronological_12km/Swiss_Mask_LR.nc",
-        "TabsD",
-    )
-    mask_hr = _load_mask(
-        PROCESSING_ROOT / "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/Swiss_Mask_HR.nc",
-        "TabsD",
-    )
+    DATA     = "data/preprocessed"
+    DDIM_OUT = "Downscaling_Models/DDIM_conditional/DDIM_downscaled_outputs"
+    FM_OUT   = "Downscaling_Models/CFM_conditional/FM_downscaled_outputs"
+    UNET_OUT = "Downscaling_Models/UNet/UNet_downscaled_outputs"
 
-    unet_path = (
-        PROCESSING_ROOT
-        / "Downscaling_Models/DDIM_conditional_simplified/DDIM_downscaled_outputs"
-        / "unet_downscaled_test_set_2015_2023.nc"
-    )
+    mask_lr = _load_mask(PROCESSING_ROOT / DATA / "Swiss_Mask_LR.nc", "TabsD")
+    mask_hr = _load_mask(PROCESSING_ROOT / DATA / "Swiss_Mask_HR.nc", "TabsD")
+
+    unet_path = PROCESSING_ROOT / UNET_OUT / "BILINEAR_unet_downscaled_test_set_2015_2023.nc"
 
     def _cfm(suffix: str, var: str, clip: bool = False) -> xr.DataArray:
-        p = (
-            PROCESSING_ROOT
-            / "Downscaling_Models/FM_conditional_simplified/FM_downscaled_outputs"
-            / f"{suffix}_fm_downscaled_test_set_allframes_steps10_samples15.nc"
-        )
+        p = PROCESSING_ROOT / FM_OUT / f"{suffix}_fm_downscaled_test_set_allframes_steps10_samples15.nc"
         return _limit_samples(_load_field(p, var, mask_hr, clip=clip), 10)
 
     def _ddim(suffix: str, var: str, clip: bool = False) -> xr.DataArray:
-        p = (
-            PROCESSING_ROOT
-            / "Downscaling_Models/DDIM_conditional_simplified/DDIM_downscaled_outputs"
-            / f"{suffix}_ddim_downscaled_test_set_S30_samples10_eta0.0.nc"
-        )
+        p = PROCESSING_ROOT / DDIM_OUT / f"{suffix}_ddim_downscaled_test_set_S30_samples10_eta0.0.nc"
         return _limit_samples(_load_field(p, var, mask_hr, clip=clip), 10)
 
     obs_temp = _load_field(
-        PROCESSING_ROOT / "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/TabsD_step1_latlon.nc",
-        "TabsD", mask_hr,
+        PROCESSING_ROOT / DATA / "TabsD_step1_latlon.nc", "TabsD", mask_hr,
     )
     obs_precip = _load_field(
-        PROCESSING_ROOT / "Downscaling_Models/Dataset_Setup_I_Chronological_12km_No_Threshold/RhiresD_step2_coarse.nc",
-        "RhiresD", mask_lr, clip=True,
+        PROCESSING_ROOT / DATA / "RhiresD_step2_coarse.nc", "RhiresD", mask_lr, clip=True,
     )
 
     sources: dict[str, dict[str, xr.DataArray]] = {
