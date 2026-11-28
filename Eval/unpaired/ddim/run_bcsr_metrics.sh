@@ -15,17 +15,22 @@ source ../../../Downscaling_Models/DDIM_conditional/source_alpfine.sh
 
 
 
-#python metrics_table_4.py \
-  #--mode pss \
-  #--eval_start 2015 \
-  #--eval_end 2023 \
- #--verbose_loader
+python metrics_table_4.py \
+  --mode pss \
+  --eval_start 2015 \
+  --eval_end 2023 \
+  --verbose_loader &
+PSS_PID=$!
 
-#python metrics_table_4.py \
-  #--mode mbe \
-  #--eval_start 2015 \
-  #--eval_end 2023 \
- #--verbose_loader
+python metrics_table_4.py \
+  --mode mbe \
+  --eval_start 2015 \
+  --eval_end 2023 \
+  --verbose_loader &
+MBE_PID=$!
+
+wait $PSS_PID || { echo "[FAIL] PSS exited with error"; exit 1; }
+wait $MBE_PID || { echo "[FAIL] MBE exited with error"; exit 1; }
 
 
 #######################################################

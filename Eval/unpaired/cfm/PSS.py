@@ -41,43 +41,74 @@ def _time_sample_flattened_values(da: xr.DataArray, sample_dim: str | None, pool
 
 
 def gridwise_perkins_skill_score_unpaired(a, b, nbins=50, min_count=5):
-    a = np.asarray(a)
-    b = np.asarray(b)
+    """Vectorized PSS: processes all gridpoints simultaneously instead of looping."""
+    a = np.asarray(a, dtype=np.float64)
+    b = np.asarray(b, dtype=np.float64)
 
     if a.ndim < 2 or b.ndim < 2:
         raise ValueError("Inputs must be at least 2D: (samples, spatial...)")
     if a.shape[1:] != b.shape[1:]:
         raise ValueError(f"Spatial shapes do not match: {a.shape[1:]} vs {b.shape[1:]}")
 
-    pss = np.full(a.shape[1:], np.nan, dtype=float)
+    spatial_shape = a.shape[1:]
+    n_pix = int(np.prod(spatial_shape))
+    n_a, n_b = a.shape[0], b.shape[0]
 
-    for idx in np.ndindex(a.shape[1:]):
-        a1 = a[(slice(None),) + idx]
-        b1 = b[(slice(None),) + idx]
+    a_flat = a.reshape(n_a, n_pix)   # (n_a, n_pix)
+    b_flat = b.reshape(n_b, n_pix)   # (n_b, n_pix)
 
-        a_valid = a1[np.isfinite(a1)]
-        b_valid = b1[np.isfinite(b1)]
-        if a_valid.size <= min_count or b_valid.size <= min_count:
-            continue
+    fin_a = np.isfinite(a_flat)
+    fin_b = np.isfinite(b_flat)
+    good = (fin_a.sum(axis=0) > min_count) & (fin_b.sum(axis=0) > min_count)  # (n_pix,)
 
-        combined = np.concatenate([a_valid, b_valid])
-        vmin = np.nanmin(combined)
-        vmax = np.nanmax(combined)
-        if np.isclose(vmin, vmax):
-            vmax = vmin + 1e-6
+    if not good.any():
+        return np.full(spatial_shape, np.nan)
 
-        bins = np.linspace(vmin, vmax, nbins + 1)
-        hist_a, _ = np.histogram(a_valid, bins=bins)
-        hist_b, _ = np.histogram(b_valid, bins=bins)
+    # Per-pixel min/max (NaN-safe)
+    with np.errstate(invalid="ignore"):
+        vmin = np.fmin(
+            np.where(fin_a, a_flat, np.inf).min(axis=0),
+            np.where(fin_b, b_flat, np.inf).min(axis=0),
+        )
+        vmax = np.fmax(
+            np.where(fin_a, a_flat, -np.inf).max(axis=0),
+            np.where(fin_b, b_flat, -np.inf).max(axis=0),
+        )
 
-        sa = hist_a.sum()
-        sb = hist_b.sum()
-        if sa > 0 and sb > 0:
-            hist_a = hist_a / sa
-            hist_b = hist_b / sb
-            pss[idx] = np.minimum(hist_a, hist_b).sum()
+    near_equal = np.isclose(vmin, vmax)
+    vmax = np.where(near_equal, vmin + 1e-6, vmax)
+    good &= ~near_equal
 
-    return pss
+    # Normalize to [0, 1] per pixel — equivalent to per-pixel uniform bin edges
+    span = np.where(good, vmax - vmin, 1.0)
+    a_norm = (a_flat - vmin) / span          # (n_a, n_pix)
+    b_norm = (b_flat - vmin) / span          # (n_b, n_pix)
+
+    a_ok = fin_a & (a_norm >= 0.0) & (a_norm <= 1.0)
+    b_ok = fin_b & (b_norm >= 0.0) & (b_norm <= 1.0)
+
+    # Bin index in [0, nbins-1]  (floor(x*nbins) == np.histogram uniform bins)
+    a_bin = np.clip(np.floor(a_norm * nbins).astype(np.int32), 0, nbins - 1)
+    b_bin = np.clip(np.floor(b_norm * nbins).astype(np.int32), 0, nbins - 1)
+
+    # Accumulate counts: 50 numpy broadcasts over (n_samples, n_pix) instead of
+    # 600 Python-level histogram calls
+    hist_a = np.zeros((nbins, n_pix), dtype=np.float64)
+    hist_b = np.zeros((nbins, n_pix), dtype=np.float64)
+    for k in range(nbins):
+        hist_a[k] = np.sum((a_bin == k) & a_ok, axis=0)
+        hist_b[k] = np.sum((b_bin == k) & b_ok, axis=0)
+
+    sa = hist_a.sum(axis=0)   # (n_pix,)
+    sb = hist_b.sum(axis=0)
+
+    with np.errstate(invalid="ignore", divide="ignore"):
+        ha = np.where(sa > 0, hist_a / sa, 0.0)
+        hb = np.where(sb > 0, hist_b / sb, 0.0)
+
+    pss_flat = np.minimum(ha, hb).sum(axis=0)
+    pss_flat = np.where(good & (sa > 0) & (sb > 0), pss_flat, np.nan)
+    return pss_flat.reshape(spatial_shape)
 
 
 def _single_sample_pss_gridwise_spatial_mean(pred, ref, nbins=50):

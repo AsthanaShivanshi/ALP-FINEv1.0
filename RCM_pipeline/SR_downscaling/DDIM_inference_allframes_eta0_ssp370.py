@@ -627,10 +627,8 @@ def run_ddim(args, models, unet_dir, ddim_dir, lat, lon, mask, device):
                         scope = ema_scope() if callable(ema_scope) else nullcontext()
                         with scope:
                             for s in range(NUM_SAMPLES):
-                                torch.manual_seed(SEED + s)
-                                np.random.seed(SEED + s)
-
-                                z = torch.randn((end - start, *sample_shape), device=device)
+                                gen = torch.Generator(device=device).manual_seed(SEED + start * NUM_SAMPLES + s)
+                                z = torch.randn((end - start, *sample_shape), device=device, generator=gen)
                                 residual, _ = sampler.sample(
                                     S=DDIM_STEPS,
                                     batch_size=end - start,
