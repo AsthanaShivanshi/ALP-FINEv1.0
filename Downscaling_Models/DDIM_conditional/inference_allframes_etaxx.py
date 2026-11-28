@@ -296,9 +296,6 @@ def main():
         context = [(unet_pred, None), (elevation, None)]
         sample_shape = tuple(unet_pred.shape[1:])
 
-        generator = torch.Generator(device=DEVICE).manual_seed(base_seed + idx)
-        noise = torch.randn((1, *sample_shape), device=DEVICE, generator=generator)
-
         ema_scope = getattr(ddim, "ema_scope", None)
 
         if callable(ema_scope):
@@ -309,11 +306,9 @@ def main():
 
         with scope_ctx:
             for j in range(num_samples):
-                seed_j = base_seed + j
-                torch.manual_seed(seed_j)
-                np.random.seed(seed_j)
-
-                z = torch.randn((1, *sample_shape), device=DEVICE)
+                seed_j = base_seed + idx * num_samples + j
+                gen = torch.Generator(device=DEVICE).manual_seed(seed_j)
+                z = torch.randn((1, *sample_shape), device=DEVICE, generator=gen)
                 residual, _ = sampler.sample(
                     S=S,
                     batch_size=1,
@@ -321,7 +316,7 @@ def main():
                     conditioning=context,
                     eta=eta,
                     verbose=False,
-                    x_T=z if j != 0 else noise.clone(),
+                    x_T=z,
                     schedule="cosine",
                 )
 
