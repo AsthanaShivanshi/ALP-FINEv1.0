@@ -24,7 +24,22 @@ ROW_ORDER = [
     "fine-scale EQM",
 ]
 
+GCM_CHAINS = ["EC-Earth3-Veg", "MPI-ESM1-2-HR", "NorESM2-MM"]
 
+# case_rel is the path fragment relative to RCM_pipeline/ passed to ensmeans.py.
+# It is also the sub-path under Ensmeans_DDIM/ where per-model files are stored.
+_ROW_TO_CASE_REL: Dict[str, str] = {
+    "EQM + Bilinear":                  "BC_SR/Bilinear/EQM_C",
+    "CDF-t + Bilinear":                "BC_SR/Bilinear/CDF-t",
+    "dOTC + Bilinear":                 "BC_SR/Bilinear/dOTC",
+    "EQM + Bilinear + U-Net":          "BC_SR/Bilinear_UNet/EQM_C",
+    "CDF-t + Bilinear + U-Net":        "BC_SR/Bilinear_UNet/CDF-t",
+    "dOTC + Bilinear + U-Net":         "BC_SR/Bilinear_UNet/dOTC",
+    "EQM + Bilinear + U-Net + DDIM":   "BC_SR/Bilinear_UNet_DDIM/EQM_C",
+    "CDF-t + Bilinear + U-Net + DDIM": "BC_SR/Bilinear_UNet_DDIM/CDF-t",
+    "dOTC + Bilinear + U-Net + DDIM":  "BC_SR/Bilinear_UNet_DDIM/dOTC",
+    "fine-scale EQM":                  "BC/EQM",
+}
 
 MASK_LEVEL = {k: "hr" for k in ROW_ORDER}
 
@@ -36,9 +51,11 @@ COORD_ALIASES = {
 
 @dataclass
 class LoadedMeans:
-    data: Dict[str, Dict[str, xr.DataArray]]
+    # var -> baseline -> model -> DataArray
+    data: Dict[str, Dict[str, Dict[str, xr.DataArray]]]
     hr_mask: xr.DataArray
-    missing: Dict[str, List[str]]
+    # var -> baseline -> list of model names that failed to load
+    missing: Dict[str, Dict[str, List[str]]]
 
 
 def _default_base_dir() -> Path:
@@ -94,50 +111,19 @@ def apply_mask_exact(da: xr.DataArray, mask: xr.DataArray) -> xr.DataArray:
     return _apply_mask(da, mask)
 
 
-def _build_case_templates() -> Dict[str, List[str]]:
-    return {
-        "EQM + Bilinear": [
-            "BC_SR/Bilinear/EQM_C/historical/day/{var}/v20250415/MME_mean_EQM_C_historical_{var}_*.nc",
-            "BC_SR/Bilinear/EQM_C/ssp370/day/{var}/v20250415/MME_mean_EQM_C_ssp370_{var}_*.nc",
-        ],
-        "CDF-t + Bilinear": [
-            "BC_SR/Bilinear/CDF-t/historical/day/{var}/v20250415/MME_mean_CDF-t_historical_{var}_*.nc",
-            "BC_SR/Bilinear/CDF-t/ssp370/day/{var}/v20250415/MME_mean_CDF-t_ssp370_{var}_*.nc",
-        ],
-        "dOTC + Bilinear": [
-            "BC_SR/Bilinear/dOTC/historical/day/{var}/v20250415/MME_mean_dOTC_historical_{var}_*.nc",
-            "BC_SR/Bilinear/dOTC/ssp370/day/{var}/v20250415/MME_mean_dOTC_ssp370_{var}_*.nc",
-        ],
-        "EQM + Bilinear + U-Net": [
-            "BC_SR/Bilinear_UNet/EQM_C/historical/day/{var}/v20250415/MME_mean_EQM_C_historical_{var}_*.nc",
-            "BC_SR/Bilinear_UNet/EQM_C/ssp370/day/{var}/v20250415/MME_mean_EQM_C_ssp370_{var}_*.nc",
-        ],
-        "CDF-t + Bilinear + U-Net": [
-            "BC_SR/Bilinear_UNet/CDF-t/historical/day/{var}/v20250415/MME_mean_CDF-t_historical_{var}_*.nc",
-            "BC_SR/Bilinear_UNet/CDF-t/ssp370/day/{var}/v20250415/MME_mean_CDF-t_ssp370_{var}_*.nc",
-        ],
-        "dOTC + Bilinear + U-Net": [
-            "BC_SR/Bilinear_UNet/dOTC/historical/day/{var}/v20250415/MME_mean_dOTC_historical_{var}_*.nc",
-            "BC_SR/Bilinear_UNet/dOTC/ssp370/day/{var}/v20250415/MME_mean_dOTC_ssp370_{var}_*.nc",
-        ],
-        "EQM + Bilinear + U-Net + DDIM": [
-            "BC_SR/Bilinear_UNet_DDIM/EQM_C/historical/day/{var}/v20250415/MME_mean_EQM_C_historical_{var}_*.nc",
-            "BC_SR/Bilinear_UNet_DDIM/EQM_C/ssp370/day/{var}/v20250415/MME_mean_EQM_C_ssp370_{var}_*.nc",
-        ],
-        "CDF-t + Bilinear + U-Net + DDIM": [
-            "BC_SR/Bilinear_UNet_DDIM/CDF-t/historical/day/{var}/v20250415/MME_mean_CDF-t_historical_{var}_*.nc",
-            "BC_SR/Bilinear_UNet_DDIM/CDF-t/ssp370/day/{var}/v20250415/MME_mean_CDF-t_ssp370_{var}_*.nc",
-        ],
-        "dOTC + Bilinear + U-Net + DDIM": [
-            "BC_SR/Bilinear_UNet_DDIM/dOTC/historical/day/{var}/v20250415/MME_mean_dOTC_historical_{var}_*.nc",
-            "BC_SR/Bilinear_UNet_DDIM/dOTC/ssp370/day/{var}/v20250415/MME_mean_dOTC_ssp370_{var}_*.nc",
-        ],
-        "fine-scale EQM": [
-            "BC/EQM/historical/day/{var}/v20250415/MME_mean_EQM_historical_{var}_*.nc",
-            "BC/EQM/ssp370/day/{var}/v20250415/MME_mean_EQM_ssp370_{var}_all.nc",
-            "BC/EQM/ssp370/day/{var}/v20250415/MME_mean_EQM_ssp370_{var}_*.nc",
-        ],
-    }
+def _model_relpaths(case_rel: str, model: str) -> List[str]:
+    """Return glob patterns (relative to Ensmeans_DDIM root) for one (case, model) pair.
+
+    ensmeans.py writes:
+      {case_rel}/{model}/{scenario}/day/{var}/{version}/{model}_ensmean_{case_name}_{scenario}_{var}_{time_key}.nc
+    We use ** to absorb the version directory.
+    {var} is substituted later by _expand_relpaths.
+    """
+    case_name = Path(case_rel).name  # e.g. "EQM_C" from "BC_SR/Bilinear_UNet_DDIM/EQM_C"
+    return [
+        f"{case_rel}/{model}/historical/day/{{var}}/**/{model}_ensmean_{case_name}_historical_{{var}}_*.nc",
+        f"{case_rel}/{model}/ssp370/day/{{var}}/**/{model}_ensmean_{case_name}_ssp370_{{var}}_*.nc",
+    ]
 
 
 def _expand_relpaths(ens_root: Path, rels: List[str], var: str) -> List[Path]:
@@ -285,43 +271,65 @@ def _open_baseline_var(
 
 
 def load_all_means_masked(
-    ens_root: str | Path,
+    ensmeans_ddim_root: str | Path,
     mask_hr_file: str | Path,
     *,
     mask_hr_var: str = "TabsD",
     eval_start: int = 2015,
     eval_end: int = 2023,
     variables: List[str] | None = None,
+    models: List[str] | None = None,
     verbose: bool = False,
 ) -> LoadedMeans:
-    ens_root = Path(ens_root)
+    """Load per-model ensemble means produced by ensmeans.py.
+
+    Returns LoadedMeans where data[var][baseline][model] is a masked DataArray
+    covering eval_start..eval_end.
+    """
+    ensmeans_ddim_root = Path(ensmeans_ddim_root)
     variables = variables or ["pr", "tas"]
+    models = models or GCM_CHAINS
 
     hr_mask = _load_mask(mask_hr_file, mask_hr_var)
-    templates = _build_case_templates()
 
-    data = {v: {} for v in variables}
-    missing = {v: [] for v in variables}
+    # data[var][baseline][model] = DataArray
+    data: Dict[str, Dict[str, Dict[str, xr.DataArray]]] = {v: {b: {} for b in ROW_ORDER} for v in variables}
+    # missing[var][baseline] = [model, ...]
+    missing: Dict[str, Dict[str, List[str]]] = {v: {b: [] for b in ROW_ORDER} for v in variables}
 
     for var in variables:
         for baseline in ROW_ORDER:
-            da = _open_baseline_var(
-                ens_root=ens_root,
-                rels=templates[baseline],
-                var=var,
-                eval_start=eval_start,
-                eval_end=eval_end,
-            )
-            if da is None:
-                missing[var].append(baseline)
+            case_rel = _ROW_TO_CASE_REL.get(baseline)
+            if case_rel is None:
+                if verbose:
+                    print(f"[skip] no case_rel for '{baseline}'")
+                for model in models:
+                    missing[var][baseline].append(model)
                 continue
 
-            da = _subset_years(da, eval_start, eval_end)
-            if "time" in da.coords and da.sizes.get("time", 0) == 0:
-                missing[var].append(baseline)
-                continue
+            for model in models:
+                rels = _model_relpaths(case_rel, model)
+                da = _open_baseline_var(
+                    ens_root=ensmeans_ddim_root,
+                    rels=rels,
+                    var=var,
+                    eval_start=eval_start,
+                    eval_end=eval_end,
+                )
+                if da is None:
+                    if verbose:
+                        print(f"[missing] {baseline} / {model} / {var}")
+                    missing[var][baseline].append(model)
+                    continue
 
-            data[var][baseline] = _apply_mask(da, hr_mask)
+                da = _subset_years(da, eval_start, eval_end)
+                if "time" in da.coords and da.sizes.get("time", 0) == 0:
+                    if verbose:
+                        print(f"[empty] {baseline} / {model} / {var}")
+                    missing[var][baseline].append(model)
+                    continue
+
+                data[var][baseline][model] = _apply_mask(da, hr_mask)
 
     return LoadedMeans(data=data, hr_mask=hr_mask, missing=missing)
 
@@ -331,12 +339,14 @@ def load_all_means_masked_defaults(
     eval_start: int = 2015,
     eval_end: int = 2023,
     variables: List[str] | None = None,
+    models: List[str] | None = None,
 ) -> LoadedMeans:
     base = _default_base_dir()
     return load_all_means_masked(
-        ens_root=base / "RCM_pipeline",
+        ensmeans_ddim_root=base / "RCM_pipeline/Ensmeans_DDIM",
         mask_hr_file=base / "data/preprocessed/Swiss_Mask_HR.nc",
         eval_start=eval_start,
         eval_end=eval_end,
         variables=variables,
+        models=models,
     )

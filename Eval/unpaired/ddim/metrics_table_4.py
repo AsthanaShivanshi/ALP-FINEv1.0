@@ -38,7 +38,7 @@ from RAPSD import (
     wavenumber_to_wavelength_km,
 )
 
-from load_means import load_all_means_masked
+from load_means import load_all_means_masked, GCM_CHAINS
 
 
 
@@ -144,9 +144,26 @@ def _iter_baselines(loaded, obs_eval: xr.DataArray, var: str):
 
 
 def _compute_mbe_for_var(loaded, obs_eval, var: str) -> pd.DataFrame:
-    table = pd.DataFrame(index=ROW_ORDER, columns=["MBE"], dtype=float)
-    for baseline, pred, ref in _iter_baselines(loaded, obs_eval, var):
-        table.loc[baseline, "MBE"] = mbe_gridwise_spatial_mean(pred, ref)
+    cols = GCM_CHAINS + ["Mean"]
+    table = pd.DataFrame(index=ROW_ORDER, columns=cols, dtype=float)
+    available = loaded.data.get(var, {})
+    for baseline in ROW_ORDER:
+        model_dict = available.get(baseline, {})
+        if not model_dict:
+            continue
+        vals = []
+        for model in GCM_CHAINS:
+            da = model_dict.get(model)
+            if da is None:
+                continue
+            pred, ref = xr.align(da, obs_eval, join="inner")
+            if pred.sizes.get("time", 0) == 0:
+                continue
+            v = float(mbe_gridwise_spatial_mean(pred, ref))
+            table.loc[baseline, model] = v
+            vals.append(v)
+        if vals:
+            table.loc[baseline, "Mean"] = float(np.nanmean(vals))
     return table
 
 
@@ -347,7 +364,7 @@ def _parse_args():
     ap = argparse.ArgumentParser()
     ap.add_argument("--mode", choices=["mbe", "pss", "rapsd"], required=True)
     ap.add_argument("--ens_root", default=str(base / "RCM_pipeline"))
-    ap.add_argument("--ens_means_root", default=str(base / "RCM_pipeline"))
+    ap.add_argument("--ens_means_root", default=str(base / "RCM_pipeline/Ensmeans_DDIM"))
     ap.add_argument("--obs_tas_file", default=str(ds_root / "TabsD_step1_latlon.nc"))
     ap.add_argument("--obs_pr_file", default=str(ds_root / "RhiresD_step1_latlon.nc"))
     ap.add_argument("--obs_tas_var", default="TabsD")
@@ -384,7 +401,7 @@ def main() -> None:
     )
 
     if args.mode == "mbe":
-        loaded = load_all_means_masked(ens_root=_resolve_means_root(args.ens_means_root), **loader_kw)
+        loaded = load_all_means_masked(ensmeans_ddim_root=_resolve_means_root(args.ens_means_root), **loader_kw)
     else:
         loaded = load_all_pooled_masked(ens_root=args.ens_root, **loader_kw)
 
@@ -392,8 +409,13 @@ def main() -> None:
     out = pd.DataFrame(index=ROW_ORDER)
 
     if args.mode == "mbe":
-        out["tas_MBE"] = _compute_mbe_for_var(loaded, obs_map["tas"], "tas")["MBE"]
-        out["pr_MBE"] = _compute_mbe_for_var(loaded, obs_map["pr"], "pr")["MBE"]
+        tas_mbe = _compute_mbe_for_var(loaded, obs_map["tas"], "tas")
+        pr_mbe = _compute_mbe_for_var(loaded, obs_map["pr"], "pr")
+        out = pd.DataFrame(index=ROW_ORDER)
+        for col in tas_mbe.columns:
+            out[f"tas_{col}"] = tas_mbe[col]
+        for col in pr_mbe.columns:
+            out[f"pr_{col}"] = pr_mbe[col]
         _write_table(out, Path(args.mbe_csv))
         print(f"[ok] wrote {args.mbe_csv}")
         return

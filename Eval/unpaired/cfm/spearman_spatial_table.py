@@ -11,8 +11,10 @@ import cartopy.feature as cfeature
 from matplotlib.colors import TwoSlopeNorm
 import pandas as pd
 
+from scipy.stats import rankdata
+
 import config
-from load_means import ROW_ORDER, load_all_means_masked
+from load_means import ROW_ORDER, GCM_CHAINS, load_all_means_masked
 
 SEASONS = ["DJF", "MAM", "JJA", "SON"]
 SEASON_MONTHS = {"DJF": [12, 1, 2], "MAM": [3, 4, 5], "JJA": [6, 7, 8], "SON": [9, 10, 11]}
@@ -26,15 +28,23 @@ def _select_season(da: xr.DataArray, season: str) -> xr.DataArray:
 
 
 def _spearman_map(tas: xr.DataArray, pr: xr.DataArray) -> xr.DataArray:
-    tas_vals = tas.values
-    pr_vals = pr.values
+    tas_vals = tas.values.astype(float)
+    pr_vals = pr.values.astype(float)
+    T = tas_vals.shape[0]
 
-    tas_ranked = np.argsort(np.argsort(tas_vals, axis=0), axis=0).astype(float)
-    pr_ranked = np.argsort(np.argsort(pr_vals, axis=0), axis=0).astype(float)
+    flat_t = tas_vals.reshape(T, -1)
+    flat_p = pr_vals.reshape(T, -1)
+    ranked_t = np.full_like(flat_t, np.nan)
+    ranked_p = np.full_like(flat_p, np.nan)
+    for px in range(flat_t.shape[1]):
+        m = np.isfinite(flat_t[:, px]) & np.isfinite(flat_p[:, px])
+        if m.sum() < 3:
+            continue
+        ranked_t[m, px] = rankdata(flat_t[m, px], method="average")
+        ranked_p[m, px] = rankdata(flat_p[m, px], method="average")
 
-    mask = np.isfinite(tas_vals) & np.isfinite(pr_vals)
-    tas_ranked[~mask] = np.nan
-    pr_ranked[~mask] = np.nan
+    tas_ranked = ranked_t.reshape(tas_vals.shape)
+    pr_ranked = ranked_p.reshape(pr_vals.shape)
 
     tas_mean = np.nanmean(tas_ranked, axis=0, keepdims=True)
     pr_mean = np.nanmean(pr_ranked, axis=0, keepdims=True)
@@ -46,12 +56,11 @@ def _spearman_map(tas: xr.DataArray, pr: xr.DataArray) -> xr.DataArray:
     rho = cov / (std_tas * std_pr + 1e-12)
     rho = np.where((std_tas <= 1e-12) | (std_pr <= 1e-12), np.nan, rho)
 
-    result = xr.DataArray(
+    return xr.DataArray(
         rho,
         coords={k: v for k, v in tas.coords.items() if k != "time"},
         dims=[d for d in tas.dims if d != "time"],
     )
-    return result
 
 
 def _get_latlon(ds: xr.Dataset, da: xr.DataArray):
@@ -87,6 +96,7 @@ def _save_summary_table(
     tables_dir: Path,
     out_name: str,
     obs_row: dict[str, float] | None = None,
+    per_gcm: dict[str, dict[str, float]] | None = None,
 ) -> None:
     rows = []
     for model_name in TABLE_ROWS:
@@ -97,6 +107,9 @@ def _save_summary_table(
         for season in SEASONS:
             row[season] = stats.get(season, np.nan)
         row["Mean_4_seasons"] = stats.get("Mean_4_seasons", np.nan)
+        if per_gcm and model_name in per_gcm:
+            for gcm, val in per_gcm[model_name].items():
+                row[f"Mean_4s_{gcm}"] = val
         rows.append(row)
 
     index_order = list(TABLE_ROWS)
@@ -130,6 +143,8 @@ def plot_spearman_maps(model_data: dict, obs_tas: xr.DataArray, obs_pr: xr.DataA
     summary_abs: dict[str, dict[str, float]] = {}
     summary_diff: dict[str, dict[str, float]] = {}
     obs_summary: dict[str, float] = {}
+    gcm_abs_seasonal: dict[str, dict[str, dict[str, float]]] = {}
+    gcm_diff_seasonal: dict[str, dict[str, dict[str, float]]] = {}
 
     for season in SEASONS:
         fig = plt.figure(figsize=(16, 18))
@@ -144,28 +159,42 @@ def plot_spearman_maps(model_data: dict, obs_tas: xr.DataArray, obs_pr: xr.DataA
             row, col = idx // 2, idx % 2
             ax = fig.add_subplot(gs[row, col], projection=ccrs.PlateCarree())
 
-            model_tas = model_data.get(model_name, {}).get("tas")
-            model_pr = model_data.get(model_name, {}).get("pr")
+            tas_dict = model_data.get(model_name, {}).get("tas", {})
+            pr_dict = model_data.get(model_name, {}).get("pr", {})
 
-            if model_tas is None or model_pr is None or obs_map is None:
+            if not tas_dict or not pr_dict or obs_map is None:
                 ax.text(0.5, 0.5, "No data", ha="center", va="center", transform=ax.transAxes)
                 ax.set_title(model_name, fontsize=13, fontweight="bold", loc="left")
                 ax.axis("off")
                 continue
 
-            tas_s = _select_season(model_tas, season)
-            pr_s = _select_season(model_pr, season)
+            per_model_rho = []
+            for gcm in GCM_CHAINS:
+                if gcm not in tas_dict or gcm not in pr_dict:
+                    continue
+                tas_s = _select_season(tas_dict[gcm], season)
+                pr_s = _select_season(pr_dict[gcm], season)
+                if tas_s.sizes.get("time", 0) == 0:
+                    continue
+                rho_gcm = _spearman_map(tas_s, pr_s)
+                per_model_rho.append(rho_gcm)
+                gcm_val = float(np.nanmean(rho_gcm.values))
+                gcm_abs_seasonal.setdefault(model_name, {}).setdefault(gcm, {})[season] = gcm_val
+                if obs_map is not None:
+                    gcm_diff_seasonal.setdefault(model_name, {}).setdefault(gcm, {})[season] = float(
+                        np.nanmean((rho_gcm - obs_map).values)
+                    )
 
-            if tas_s.sizes["time"] == 0:
+            if not per_model_rho:
                 ax.text(0.5, 0.5, "No season", ha="center", va="center", transform=ax.transAxes)
                 ax.set_title(model_name, fontsize=13, fontweight="bold", loc="left")
                 ax.axis("off")
                 continue
 
-            rho_map = _spearman_map(tas_s, pr_s)
+            rho_map = xr.concat(per_model_rho, dim="gcm").mean("gcm")
             diff = rho_map - obs_map
 
-            ds = tas_s.to_dataset(name="tas")
+            ds = xr.Dataset({"tas": rho_map})
             lat, lon = _get_latlon(ds, diff)
 
             mesh = ax.pcolormesh(lon, lat, diff.values, cmap=cmap, norm=norm,
@@ -178,7 +207,6 @@ def plot_spearman_maps(model_data: dict, obs_tas: xr.DataArray, obs_pr: xr.DataA
             ax.set_title(model_name, fontsize=13, fontweight="bold", loc="left")
             ax.axis("off")
 
-            # Absolute spatial-mean rho, and spatial mean of the plotted diff field
             summary_abs.setdefault(model_name, {})[season] = float(np.nanmean(rho_map.values))
             summary_diff.setdefault(model_name, {})[season] = float(np.nanmean(diff.values))
 
@@ -191,14 +219,28 @@ def plot_spearman_maps(model_data: dict, obs_tas: xr.DataArray, obs_pr: xr.DataA
         print(f"[ok] {out_file}")
         plt.close(fig)
 
-    # 4-season averages
     _add_season_mean(summary_abs)
     _add_season_mean(summary_diff)
     _add_season_mean({"OBS": obs_summary})
 
+    def _gcm_mean_4s(gcm_seasonal: dict) -> dict[str, dict[str, float]]:
+        out: dict[str, dict[str, float]] = {}
+        for baseline, gcm_dict in gcm_seasonal.items():
+            out[baseline] = {}
+            for gcm, s_dict in gcm_dict.items():
+                vals = [v for v in s_dict.values() if np.isfinite(v)]
+                if vals:
+                    out[baseline][gcm] = float(np.mean(vals))
+        return out
+
+    per_gcm_abs = _gcm_mean_4s(gcm_abs_seasonal)
+    per_gcm_diff = _gcm_mean_4s(gcm_diff_seasonal)
+
     tables_dir = Path("Tables")
-    _save_summary_table(summary_abs, tables_dir, "spearman_spatial_summary.csv", obs_row=obs_summary)
-    _save_summary_table(summary_diff, tables_dir, "spearman_spatial_summary_diff.csv")
+    _save_summary_table(summary_abs, tables_dir, "spearman_spatial_summary.csv",
+                        obs_row=obs_summary, per_gcm=per_gcm_abs)
+    _save_summary_table(summary_diff, tables_dir, "spearman_spatial_summary_diff.csv",
+                        per_gcm=per_gcm_diff)
 
 
 def main() -> None:
@@ -206,7 +248,7 @@ def main() -> None:
     ds_root = base / "data/preprocessed"
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ens_root", default=str(base / "RCM_pipeline"))
+    ap.add_argument("--ens_root", default=str(base / "RCM_pipeline/Ensmeans_CFM"))
     ap.add_argument("--obs_tas_file", default=str(ds_root / "TabsD_step1_latlon.nc"))
     ap.add_argument("--obs_pr_file", default=str(ds_root / "RhiresD_step1_latlon.nc"))
     ap.add_argument("--obs_tas_var", default="TabsD")
@@ -221,7 +263,7 @@ def main() -> None:
     plot_dir.mkdir(parents=True, exist_ok=True)
 
     loaded = load_all_means_masked(
-        ens_root=args.ens_root,
+        ensmeans_cfm_root=args.ens_root,
         mask_hr_file=args.mask_hr_file,
         eval_start=args.eval_start,
         eval_end=args.eval_end,
@@ -235,10 +277,10 @@ def main() -> None:
 
     model_data = {}
     for name in TABLE_ROWS:
-        tas = loaded.data.get("tas", {}).get(name)
-        pr = loaded.data.get("pr", {}).get(name)
-        if tas is not None and pr is not None:
-            model_data[name] = {"tas": tas, "pr": pr}
+        tas_dict = loaded.data.get("tas", {}).get(name, {})
+        pr_dict = loaded.data.get("pr", {}).get(name, {})
+        if tas_dict and pr_dict:
+            model_data[name] = {"tas": tas_dict, "pr": pr_dict}
 
     plot_spearman_maps(model_data, obs_tas, obs_pr, plot_dir, args.eval_start, args.eval_end)
 

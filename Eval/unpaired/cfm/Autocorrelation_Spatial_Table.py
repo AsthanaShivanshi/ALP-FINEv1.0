@@ -13,11 +13,18 @@ from matplotlib.colors import TwoSlopeNorm
 from scipy.stats import pearsonr
 
 import config
-from load_means import ROW_ORDER, _sanitize, _subset_years, apply_mask_exact, load_all_means_masked
+from load_means import ROW_ORDER, GCM_CHAINS, _sanitize, _subset_years, apply_mask_exact, load_all_means_masked
 
 VARS = ["tas", "pr"]
 TABLE_ROWS = ROW_ORDER
 PLOT_EXTENT = [5.8, 10.6, 45.7, 47.9]
+
+
+def _deseasonalize(da: xr.DataArray) -> xr.DataArray:
+    if "time" not in da.coords or da.sizes.get("time", 0) == 0:
+        return da
+    clim = da.groupby("time.dayofyear").mean("time")
+    return (da.groupby("time.dayofyear") - clim).drop_vars("dayofyear", errors="ignore")
 
 
 def _lag1_autocorr_map(da: xr.DataArray) -> xr.DataArray:
@@ -81,6 +88,7 @@ def _save_summary_table(
     tables_dir: Path,
     out_name: str,
     obs_row: dict[str, float] | None = None,
+    per_gcm: dict[str, dict[str, dict[str, float]]] | None = None,
 ) -> None:
     rows = []
     for model_name in TABLE_ROWS:
@@ -88,10 +96,12 @@ def _save_summary_table(
         if not stats:
             continue
         row = {"model": model_name}
-        if "tas_lag1_mean" in stats:
-            row["tas_lag1_mean"] = stats["tas_lag1_mean"]
-        if "pr_lag1_mean" in stats:
-            row["pr_lag1_mean"] = stats["pr_lag1_mean"]
+        for key in stats:
+            row[key] = stats[key]
+        if per_gcm and model_name in per_gcm:
+            for gcm, val in per_gcm[model_name].items():
+                for metric_key, metric_val in val.items():
+                    row[f"{metric_key}_{gcm}"] = metric_val
         rows.append(row)
 
     index_order = list(TABLE_ROWS)
@@ -113,7 +123,7 @@ def plot_acf_spatial_maps(
     out_dir: Path,
     eval_start: int,
     eval_end: int,
-) -> tuple[dict[str, float], dict[str, float]]:
+) -> tuple:
     if var == "tas":
         vmin, vmax = -0.08, 0.08
         cmap = plt.cm.coolwarm
@@ -130,24 +140,50 @@ def plot_acf_spatial_maps(
     mesh_list = []
     abs_means: dict[str, float] = {}
     diff_means: dict[str, float] = {}
+    abs_means_raw: dict[str, float] = {}
+    diff_means_raw: dict[str, float] = {}
+    per_gcm_means: dict[str, dict[str, dict[str, float]]] = {}
 
     for idx, model_name in enumerate(TABLE_ROWS):
         row, col = idx // 2, idx % 2
         ax = fig.add_subplot(gs[row, col], projection=ccrs.PlateCarree())
 
-        model_da = model_data.get(model_name)
-        if model_da is None:
+        da_dict = model_data.get(model_name)
+        if not da_dict:
             ax.text(0.5, 0.5, "No data", ha="center", va="center", transform=ax.transAxes)
             ax.set_title(model_name, fontsize=13, fontweight="bold", loc="left")
             ax.axis("off")
             continue
 
-        acf_map = _lag1_autocorr_map(model_da)
-        diff = acf_map - obs_acf
+        per_model_acf_ds, per_model_acf_raw = [], []
+        per_gcm_means.setdefault(model_name, {})
+        for gcm in GCM_CHAINS:
+            da = da_dict.get(gcm)
+            if da is None:
+                continue
+            acf_gcm_ds = _lag1_autocorr_map(_deseasonalize(da))
+            acf_gcm_raw = _lag1_autocorr_map(da)
+            per_model_acf_ds.append(acf_gcm_ds)
+            per_model_acf_raw.append(acf_gcm_raw)
+            per_gcm_means[model_name][gcm] = {
+                f"{var}_lag1_mean": float(np.nanmean(acf_gcm_ds.values)),
+                f"{var}_lag1_mean_raw": float(np.nanmean(acf_gcm_raw.values)),
+            }
 
+        if not per_model_acf_ds:
+            ax.text(0.5, 0.5, "No data", ha="center", va="center", transform=ax.transAxes)
+            ax.set_title(model_name, fontsize=13, fontweight="bold", loc="left")
+            ax.axis("off")
+            continue
+
+        acf_map = xr.concat(per_model_acf_ds, dim="gcm").mean("gcm")
+        acf_map_raw = xr.concat(per_model_acf_raw, dim="gcm").mean("gcm")
+        diff = acf_map - obs_acf
 
         abs_means[model_name] = float(np.nanmean(acf_map.values))
         diff_means[model_name] = float(np.nanmean(diff.values))
+        abs_means_raw[model_name] = float(np.nanmean(acf_map_raw.values))
+        diff_means_raw[model_name] = float(np.nanmean((acf_map_raw - obs_acf).values))
 
         lat, lon = _get_latlon(acf_map)
         mesh = ax.pcolormesh(
@@ -172,7 +208,7 @@ def plot_acf_spatial_maps(
     print(f"[ok] {out_file}")
     plt.close(fig)
 
-    return abs_means, diff_means
+    return abs_means, diff_means, abs_means_raw, diff_means_raw, per_gcm_means
 
 
 def main() -> None:
@@ -180,7 +216,7 @@ def main() -> None:
     ds_root = base / "data/preprocessed"
 
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ens_root", default=str(base / "RCM_pipeline"))
+    ap.add_argument("--ens_root", default=str(base / "RCM_pipeline/Ensmeans_CFM"))
     ap.add_argument("--obs_tas_file", default=str(ds_root / "TabsD_step1_latlon.nc"))
     ap.add_argument("--obs_pr_file", default=str(ds_root / "RhiresD_step1_latlon.nc"))
     ap.add_argument("--obs_tas_var", default="TabsD")
@@ -196,7 +232,7 @@ def main() -> None:
     plot_dir.mkdir(parents=True, exist_ok=True)
 
     loaded = load_all_means_masked(
-        ens_root=args.ens_root,
+        ensmeans_cfm_root=args.ens_root,
         mask_hr_file=args.mask_hr_file,
         mask_hr_var=args.mask_hr_var,
         eval_start=args.eval_start,
@@ -207,19 +243,21 @@ def main() -> None:
     summary_abs: dict[str, dict[str, float]] = {}
     summary_diff: dict[str, dict[str, float]] = {}
     obs_abs: dict[str, float] = {}
+    per_gcm_all: dict[str, dict[str, dict[str, float]]] = {}
 
     for var in VARS:
         obs = _load_obs(args, var, loaded.hr_mask)
-        obs_acf = _lag1_autocorr_map(obs)
+        obs_acf = _lag1_autocorr_map(_deseasonalize(obs))
         obs_abs[f"{var}_lag1_mean"] = float(np.nanmean(obs_acf.values))
+        obs_abs[f"{var}_lag1_mean_raw"] = float(np.nanmean(_lag1_autocorr_map(obs).values))
 
         model_data = {}
         for baseline in TABLE_ROWS:
-            da = loaded.data.get(var, {}).get(baseline)
-            if da is not None:
-                model_data[baseline] = da
+            da_dict = loaded.data.get(var, {}).get(baseline, {})
+            if da_dict:
+                model_data[baseline] = da_dict
 
-        abs_means, diff_means = plot_acf_spatial_maps(
+        abs_means, diff_means, abs_raw, diff_raw, per_gcm_var = plot_acf_spatial_maps(
             model_data, obs_acf, var, plot_dir, args.eval_start, args.eval_end
         )
 
@@ -227,10 +265,19 @@ def main() -> None:
             summary_abs.setdefault(model_name, {})[f"{var}_lag1_mean"] = val
         for model_name, val in diff_means.items():
             summary_diff.setdefault(model_name, {})[f"{var}_lag1_mean"] = val
+        for model_name, val in abs_raw.items():
+            summary_abs.setdefault(model_name, {})[f"{var}_lag1_mean_raw"] = val
+        for model_name, val in diff_raw.items():
+            summary_diff.setdefault(model_name, {})[f"{var}_lag1_mean_raw"] = val
+        for baseline, gcm_dict in per_gcm_var.items():
+            for gcm, metric_dict in gcm_dict.items():
+                per_gcm_all.setdefault(baseline, {}).setdefault(gcm, {}).update(metric_dict)
 
     tables_dir = Path("Tables")
-    _save_summary_table(summary_abs, tables_dir, "autocorr_lag1_summary.csv", obs_row=obs_abs)
-    _save_summary_table(summary_diff, tables_dir, "autocorr_lag1_summary_diff.csv")
+    _save_summary_table(summary_abs, tables_dir, "autocorr_lag1_summary.csv",
+                        obs_row=obs_abs, per_gcm=per_gcm_all)
+    _save_summary_table(summary_diff, tables_dir, "autocorr_lag1_summary_diff.csv",
+                        per_gcm=per_gcm_all)
 
 
 if __name__ == "__main__":

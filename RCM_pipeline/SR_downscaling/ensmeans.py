@@ -161,7 +161,7 @@ def detect_canonical_vars(cdo_bin: str, src: Path):
 
 
 def collect_groups(folder: Path, cdo_bin: str):
-    groups = defaultdict(list)  # key: (scenario, var, version, time_key)
+    groups = defaultdict(list)  # key: (scenario, model, var, version, time_key)
     for f in folder.rglob("*.nc"):
         if not f.is_file():
             continue
@@ -181,7 +181,7 @@ def collect_groups(folder: Path, cdo_bin: str):
 
         model, member = extract_model_member(rel.parts, scenario)
         for var in canonical_vars:
-            groups[(scenario, var, version, time_key)].append(
+            groups[(scenario, model, var, version, time_key)].append(
                 {"file": f, "model": model, "member": member, "is_ddim": f.name.startswith("DDIM_")}
             )
     return groups
@@ -271,40 +271,43 @@ def main():
     except ValueError:
         case_rel = Path(in_folder.name)
 
+    all_models = sorted({e["model"] for entries in groups.values() for e in entries})
+
     with tempfile.TemporaryDirectory(prefix="ensmeans_tmp_", dir=str(out_root)) as tmp:
         work_dir = Path(tmp)
 
         for scenario in sorted(SCENARIOS):
-            for var in sorted(VARIABLES):
-                keys = [k for k in groups if k[0] == scenario and k[1] == var]
-                for (_, _, version, time_key) in sorted(keys, key=lambda x: (x[2], x[3])):
-                    entries = groups[(scenario, var, version, time_key)]
-                    out_dir = out_root / case_rel / scenario / "day" / var / version
-                    out_file = out_dir / f"MME_mean_{case_rel.name}_{scenario}_{var}_{time_key}.nc"
+            for model in all_models:
+                for var in sorted(VARIABLES):
+                    keys = [k for k in groups if k[0] == scenario and k[1] == model and k[2] == var]
+                    for (_, _, _, version, time_key) in sorted(keys, key=lambda x: (x[3], x[4])):
+                        entries = groups[(scenario, model, var, version, time_key)]
+                        out_dir = out_root / case_rel / model / scenario / "day" / var / version
+                        out_file = out_dir / f"{model}_ensmean_{case_rel.name}_{scenario}_{var}_{time_key}.nc"
 
-                    if out_file.exists() and not args.overwrite:
-                        print(f"[skip] exists: {out_file}")
-                        continue
+                        if out_file.exists() and not args.overwrite:
+                            print(f"[skip] exists: {out_file}")
+                            continue
 
-                    print(f"[run] {case_rel} {scenario}/{var}/{version}/{time_key}: {len(entries)} source file(s)")
-                    if args.dry_run:
-                        continue
+                        print(f"[run] {model} {case_rel} {scenario}/{var}/{version}/{time_key}: {len(entries)} source file(s)")
+                        if args.dry_run:
+                            continue
 
-                    try:
-                        member_files = build_member_file_list(entries, var, work_dir, cdo_bin)
-                    except RuntimeError as e:
-                        print(f"[error] {case_rel} {scenario}/{var}/{version}/{time_key}: {e}")
-                        continue
+                        try:
+                            member_files = build_member_file_list(entries, var, work_dir, cdo_bin)
+                        except RuntimeError as e:
+                            print(f"[error] {model} {case_rel} {scenario}/{var}/{version}/{time_key}: {e}")
+                            continue
 
-                    if len(member_files) < args.min_files:
-                        print(f"[skip] {case_rel} {scenario}/{var}/{version}/{time_key}: only {len(member_files)} pooled member(s)")
-                        continue
+                        if len(member_files) < args.min_files:
+                            print(f"[skip] {model} {case_rel} {scenario}/{var}/{version}/{time_key}: only {len(member_files)} pooled member(s)")
+                            continue
 
-                    out_dir.mkdir(parents=True, exist_ok=True)
-                    try:
-                        run_cdo_mean(member_files, out_file, cdo_bin)
-                    except RuntimeError as e:
-                        print(f"[error] {case_rel} {scenario}/{var}/{version}/{time_key}: {e}")
+                        out_dir.mkdir(parents=True, exist_ok=True)
+                        try:
+                            run_cdo_mean(member_files, out_file, cdo_bin)
+                        except RuntimeError as e:
+                            print(f"[error] {model} {case_rel} {scenario}/{var}/{version}/{time_key}: {e}")
 
 
 if __name__ == "__main__":
