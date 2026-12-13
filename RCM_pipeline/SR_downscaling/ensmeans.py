@@ -193,7 +193,11 @@ def normalize_to_canonical_var(src: Path, var: str, idx: int, work_dir: Path, cd
     if src_var is None:
         av = sorted(available_vars_in_file(cdo_bin, src))
         raise RuntimeError(f"Variable '{var}' not found in {src.name}. Available: {', '.join(av) if av else 'none'}")
-    cmd = [cdo_bin, "-O", "-L", f"-setname,{var}", f"-selname,{src_var}", str(src), str(out)]
+    ops = [f"-setname,{var}"]
+    if var == "pr":
+        ops.append(f"-expr,{src_var}=max({src_var},0)")
+    ops += [f"-selname,{src_var}"]
+    cmd = [cdo_bin, "-O", "-L", *ops, str(src), str(out)]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(r.stderr.strip() or f"CDO normalization failed for {src}")
@@ -238,7 +242,9 @@ def main():
     ap.add_argument("folder", nargs="?", help="Case folder")
     ap.add_argument("--overwrite", action="store_true")
     ap.add_argument("--dry_run", action="store_true")
-    ap.add_argument("--min_files", type=int, default=2)
+    ap.add_argument("--min_files", type=int, default=1)
+    ap.add_argument("--gcms", nargs="*", default=None, metavar="GCM",
+                    help="Restrict to specific GCM chains, e.g. --gcms EC-Earth3-Veg NorESM2-MM")
     args, unknown = ap.parse_known_args()
 
     folder_arg = parse_folder_arg(args, unknown)
@@ -271,13 +277,16 @@ def main():
     except ValueError:
         case_rel = Path(in_folder.name)
 
-    all_models = sorted({e["model"] for entries in groups.values() for e in entries})
+    gcm_filter = set(args.gcms) if args.gcms else None
+    all_models = sorted({k[1] for k in groups})
 
     with tempfile.TemporaryDirectory(prefix="ensmeans_tmp_", dir=str(out_root)) as tmp:
         work_dir = Path(tmp)
 
         for scenario in sorted(SCENARIOS):
             for model in all_models:
+                if gcm_filter and model not in gcm_filter:
+                    continue
                 for var in sorted(VARIABLES):
                     keys = [k for k in groups if k[0] == scenario and k[1] == model and k[2] == var]
                     for (_, _, _, version, time_key) in sorted(keys, key=lambda x: (x[3], x[4])):
