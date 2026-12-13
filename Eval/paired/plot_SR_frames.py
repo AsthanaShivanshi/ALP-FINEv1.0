@@ -175,15 +175,13 @@ def get_date_labels(data_sources, indices):
     return labels
 
 
-def load_frame(source_name, source_cfg, index, mask_hr, mask_lr):
+def load_frame(source_name, source_cfg, index, mask_hr, coarse_domain):
     file_path = source_cfg["file"]
     variable_name = source_cfg["var"]
     sample_index = source_cfg["sample"]
 
     with xr.open_dataset(file_path) as ds:
         data = ds[variable_name].sel(time=TIME_SLICE).astype("float32")
-        n_time = data.sizes["time"]
-
         frame = data.isel(time=index).values
 
     if frame.ndim == 3:
@@ -192,10 +190,12 @@ def load_frame(source_name, source_cfg, index, mask_hr, mask_lr):
         else:
             frame = np.nanmean(frame, axis=0)
 
-    mask = mask_lr if source_name == "Coarse" else mask_hr
-    frame = np.ma.masked_invalid(np.where(mask.values, frame, np.nan))
+    if source_name == "Coarse":
+        frame = np.ma.masked_invalid(frame)
+        return frame, coarse_domain["lat"].values, coarse_domain["lon"].values
 
-    return frame, mask["lat"].values, mask["lon"].values
+    frame = np.ma.masked_invalid(np.where(mask_hr.values, frame, np.nan))
+    return frame, mask_hr["lat"].values, mask_hr["lon"].values
 
 
 def style_map_axis(ax):
@@ -257,7 +257,7 @@ def plot_sr_frames(variable, indices, output_dir=str(Path(__file__).parent / "Fi
     )
 
     fig.subplots_adjust(
-        left=0.13,
+        left=0.20,
         right=0.985,
         top=0.95,
         bottom=0.11,
@@ -276,7 +276,7 @@ def plot_sr_frames(variable, indices, output_dir=str(Path(__file__).parent / "Fi
                 data_sources[source_name],
                 index,
                 mask_hr,
-                mask_lr,
+                coarse_domain,
             )
 
             if frame is None:
@@ -287,7 +287,7 @@ def plot_sr_frames(variable, indices, output_dir=str(Path(__file__).parent / "Fi
                     transform=ax.transAxes,
                     ha="center",
                     va="center",
-                    fontsize=13,
+                    fontsize=16,
                     color="#b22222",
                     fontweight="bold",
                 )
@@ -325,7 +325,7 @@ def plot_sr_frames(variable, indices, output_dir=str(Path(__file__).parent / "Fi
             if row_index == 0:
                 ax.set_title(
                     date_labels[column_index],
-                    fontsize=16,
+                    fontsize=18,
                     fontweight="bold",
                     color="#222222",
                     pad=10,
@@ -335,27 +335,26 @@ def plot_sr_frames(variable, indices, output_dir=str(Path(__file__).parent / "Fi
 
                 letter = chr(ord("a") + row_index)
                 ax.text(
-                    -0.185,
+                    -0.38,
                     1.02,
-                    f"{letter})",
+                    f"({letter})",
                     transform=ax.transAxes,
                     va="top",
                     ha="left",
-                    fontsize=16,
+                    fontsize=22,
                     fontweight="bold",
                     color="#222222",
                 )
 
                 label = row_display_names.get(source_name, source_name)
                 ax.text(
-                    -0.085,
+                    -0.14,
                     0.5,
                     label,
                     transform=ax.transAxes,
-                    #rotation=90,
                     va="center",
                     ha="right",
-                    fontsize=16,
+                    fontsize=22,
                     fontweight="bold" if source_name == "Observations" else "normal",
                     color="#222222",
                 )
@@ -375,12 +374,12 @@ def plot_sr_frames(variable, indices, output_dir=str(Path(__file__).parent / "Fi
 
         colorbar.set_label(
             variable_config["unit"],
-            fontsize=14,
+            fontsize=18,
             fontweight="bold",
-            labelpad=8,
+            labelpad=10,
         )
         colorbar.ax.tick_params(
-            labelsize=12,
+            labelsize=16,
             length=4,
             width=0.8,
         )

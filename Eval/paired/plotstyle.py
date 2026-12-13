@@ -6,7 +6,8 @@ MODEL_COLORS = {
     "Bicubic": "#E69F00",   # orange
     "Bilinear": "#009E73",  # bluish green
     "UNet": "#CC79A7",      # reddish purple
-    "DDIM": "#000000",      # black highlight
+    "DDIM": "#D55E00",      # vermillion (Wong) — warm highlight
+    "CFM": "#56B4E9",       # sky blue (Wong) — cool highlight
 }
 
 
@@ -15,7 +16,8 @@ MODEL_LINESTYLES = {
     "Bicubic": (0, (5, 2)),         # medium dashed
     "Bilinear": (0, (3, 1, 1, 1)),  # dash-dot-dot
     "UNet": (0, (7, 2, 1, 2)),      # long dash-dot
-    "DDIM": "-",                    # solid highlight
+    "DDIM": "-",                    # solid
+    "CFM": "-",                     # solid
 }
 
 
@@ -34,7 +36,7 @@ VARIABLE_CMAPS = {
     "temperature": "RdBu_r",
 }
 
-HIGHLIGHT_MODEL = "DDIM"
+HIGHLIGHT_MODELS = {"DDIM", "CFM"}
 
 
 def apply_paper_style():
@@ -44,14 +46,17 @@ def apply_paper_style():
         "savefig.dpi": 1500,
         "savefig.bbox": "tight",
 
+        "font.family": "sans-serif",
+        "font.sans-serif": ["Helvetica", "Arial", "DejaVu Sans"],
+
         "font.size": 13,
         "axes.titlesize": 18,
         "axes.labelsize": 15,
         "xtick.labelsize": 13,
         "ytick.labelsize": 13,
-        "legend.fontsize": 13,
+        "legend.fontsize": 14,
 
-        "axes.titleweight": "bold",
+        "axes.titleweight": "normal",
         "figure.titleweight": "bold",
 
         "lines.linewidth": 2.3,
@@ -78,30 +83,32 @@ def get_variable_color(variable):
 
 
 def style_model_line(model):
+    highlight = model in HIGHLIGHT_MODELS
     return {
         "color": get_model_color(model),
         "linestyle": MODEL_LINESTYLES.get(model, "-"),
-        "linewidth": 4.0 if model == HIGHLIGHT_MODEL else 2.3,
-        "alpha": 1.0 if model == HIGHLIGHT_MODEL else 0.85,
-        "zorder": 30 if model == HIGHLIGHT_MODEL else 10,
+        "linewidth": 3.5 if highlight else 2.3,
+        "alpha": 1.0 if highlight else 0.85,
+        "zorder": 30 if highlight else 10,
     }
 
 
 def style_model_scatter(model):
+    highlight = model in HIGHLIGHT_MODELS
     return {
         "color": get_model_color(model),
-        "s": 90 if model == HIGHLIGHT_MODEL else 45,
-        "alpha": 1.0 if model == HIGHLIGHT_MODEL else 0.75,
-        "edgecolor": "white" if model == HIGHLIGHT_MODEL else "black",
+        "s": 90 if highlight else 45,
+        "alpha": 1.0 if highlight else 0.75,
+        "edgecolor": "white" if highlight else "black",
         "linewidth": 0.9,
-        "zorder": 30 if model == HIGHLIGHT_MODEL else 10,
+        "zorder": 30 if highlight else 10,
     }
 
 
 def style_model_fill(model):
     return {
         "color": get_model_color(model),
-        "alpha": 0.08 if model == HIGHLIGHT_MODEL else 0.025,
+        "alpha": 0.08 if model in HIGHLIGHT_MODELS else 0.025,
         "zorder": 1,
     }
 
@@ -140,18 +147,23 @@ def add_bottom_legend(fig, handles, labels, ncol=None):
         loc="lower center",
         ncol=ncol,
         frameon=True,
-        fontsize=13,
+        fontsize=16,
+        handlelength=2.5,
+        handleheight=1.2,
+        handletextpad=0.6,
+        columnspacing=1.4,
         bbox_to_anchor=(0.5, -0.03),
     )
 
 
 def style_highlight_scatter(model):
+    highlight = model in HIGHLIGHT_MODELS
     return {
         "color": get_model_color(model),
         "edgecolor": "white",
         "linewidth": 0.9,
         "s": 65,
-        "zorder": 40,
+        "zorder": 40 if highlight else 20,
     }
 
 

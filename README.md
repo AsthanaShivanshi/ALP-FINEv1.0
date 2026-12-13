@@ -200,7 +200,7 @@ bash RCM_pipeline/SR_downscaling/debug.sh
 
 5. ## Evaluation metrics for paired and unpaired cases (PENDING finalisation of plots)
 
-> **Run from:** each script's own subdirectory (`Eval/paired/`, `Eval/unpaired/cfm/`, `Eval/unpaired/ddim/`, `Eval/BCSR_PDF_DDIM_CFM/`).
+> **Run from:** each script's own subdirectory (`Eval/paired/`, `Eval/unpaired/cfm/`, or `Eval/unpaired/ddim/`).
 
 CAUTION : 
 
@@ -224,24 +224,28 @@ Eval/
 ├── unpaired/
 │   ├── ddim/                distributional eval of DDIM BC+SR ensemble
 │   └── cfm/                 distributional eval of CFM BC+SR ensemble (mirrors ddim/)
-└── BCSR_PDF_DDIM_CFM/       delta log-PDF comparison for all model combinations
 ```
 
 
 
-6. ## Zenodo releases (PENDING)
+6. ## Zenodo releases
 
-Release Zenodo link (archives with explanation)
-release projections
+Pre-computed evaluation outputs (`archives/`) and a sample projection subset (2085–2090, ssp370) are available on Zenodo (link to be added upon acceptance). Download and extract into `ALP-FINEv1.0/`:
+
+```bash
+tar xvzf archives.tar.gz
+```
+
+> `archives.tar.gz` is **not** committed to this repository — download it from Zenodo.
 
 
 
 7.	## Pedagogical notebook (Pending finalisation)
 
-Jupyter notebooks reproducing the key figures from the paper are in `ALP-FINEv1.0/Notebooks/`. They read pre-computed outputs (CSVs, NPZs) from `ALP-FINEv1.0/archives/`, which contains all intermediate data required to produce the figures without re-running the full pipeline. The `archives/` folder has been released on Zenodo (see section 6). Download and unzip it into `ALP-FINEv1.0/`, then run the notebooks:
+The Jupyter notebook reproducing key figures from the paper is `plots.ipynb` at the root of this repository. It reads pre-computed outputs (CSVs, NPZs) from `archives/`, which contains all intermediate data required to produce the figures without re-running the full pipeline. Download `archives.tar.gz` from Zenodo (see section 6) and extract it into `ALP-FINEv1.0/`:
 
 ```bash
-tar xvzf archives.tar.gz -C ALP-FINEv1.0/
+tar xvzf archives.tar.gz
  ```
 
 

@@ -4,24 +4,27 @@ import argparse
 from pathlib import Path
 
 import matplotlib
+import matplotlib.patches
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-from matplotlib.patches import Patch
+from matplotlib.colors import TwoSlopeNorm
 
 from plotstyle import apply_paper_style
+
 
 plt.rcParams.update({
     "text.usetex":        False,
     "font.family":        "sans-serif",
     "font.sans-serif":    ["Helvetica", "Arial", "DejaVu Sans"],
+    "mathtext.fontset":   "dejavusans",
+    "axes.unicode_minus": False,
     "axes.labelsize":     22,
-    "xtick.labelsize":    20,
-    "ytick.labelsize":    20,
+    "xtick.labelsize":    21,
+    "ytick.labelsize":    21,
     "axes.titlesize":     24,
     "axes.titleweight":   "bold",
-    "legend.fontsize":    18,
     "figure.dpi":         300,
     "savefig.dpi":        400,
     "pdf.fonttype":       42,
@@ -30,115 +33,113 @@ plt.rcParams.update({
 
 BASELINE_LABEL = "Swiss coarse"
 
-MODEL_ORDER = [
-    "EQM + Bilinear",
-    "CDF-t + Bilinear",
-    "dOTC + Bilinear",
-    "EQM + Bilinear + U-Net",
-    "CDF-t + Bilinear + U-Net",
-    "dOTC + Bilinear + U-Net",
-    "EQM + Bilinear + U-Net + DDIM",
-    "CDF-t + Bilinear + U-Net + DDIM",
-    "dOTC + Bilinear + U-Net + DDIM",
-    "fine-scale EQM",
-]
+SR_ROWS = ["Bilinear", "U-Net", "DDIM", "fine-scale EQM"]
+BC_COLS = ["EQM", "CDF-t", "dOTC"]
 
-BC_COLOR = {
-    "EQM": "#E69F00",
-    "CDF-t": "#0072B2",
-    "dOTC": "#009E73",
-    "fine-scale EQM": "white",
-    "RegCM5 ensemble": "black",
-}
-
-HATCH_BY_STAGE = {
-    "Bilinear": "///",
-    "U-Net": "***",
-    "DDIM": "xxx",
-    "fine-scale EQM": "...",
+MODEL_KEY = {
+    ("Bilinear",       "EQM"):   "EQM + Bilinear",
+    ("Bilinear",       "CDF-t"): "CDF-t + Bilinear",
+    ("Bilinear",       "dOTC"):  "dOTC + Bilinear",
+    ("U-Net",          "EQM"):   "EQM + Bilinear + U-Net",
+    ("U-Net",          "CDF-t"): "CDF-t + Bilinear + U-Net",
+    ("U-Net",          "dOTC"):  "dOTC + Bilinear + U-Net",
+    ("DDIM",           "EQM"):   "EQM + Bilinear + U-Net + DDIM",
+    ("DDIM",           "CDF-t"): "CDF-t + Bilinear + U-Net + DDIM",
+    ("DDIM",           "dOTC"):  "dOTC + Bilinear + U-Net + DDIM",
+    ("fine-scale EQM", "EQM"):   "fine-scale EQM",
 }
 
 
 def read_trend_table(path: Path) -> pd.DataFrame:
     df = pd.read_csv(path)
-
     if "Unnamed: 0" in df.columns:
         df = df.rename(columns={"Unnamed: 0": "method"})
     elif "method" not in df.columns:
         df = df.rename(columns={df.columns[0]: "method"})
-
     df["method"] = df["method"].astype(str).str.strip()
     return df
 
 
 def pick_column(df: pd.DataFrame, candidates: list[str]) -> str:
-    for column in candidates:
-        if column in df.columns:
-            return column
-
-    raise ValueError(
-        f"None of {candidates} found in {list(df.columns)}"
-    )
+    for col in candidates:
+        if col in df.columns:
+            return col
+    raise ValueError(f"None of {candidates} found in {list(df.columns)}")
 
 
-def prepare_series(
-    df: pd.DataFrame,
-    trend_candidates: list[str],
-):
-    column = pick_column(df, trend_candidates)
-    series = df.set_index("method")[column].astype(float)
-
-    if BASELINE_LABEL in series.index:
-        baseline_name = BASELINE_LABEL
-    else:
-        matches = [
-            name
-            for name in series.index
-            if "baseline" in name.lower()
-            or "coarse" in name.lower()
-        ]
-
-        if not matches:
-            raise ValueError("Could not identify the coarse baseline.")
-
-        baseline_name = matches[0]
-
-    baseline = float(series.loc[baseline_name])
-    return series, baseline
+def prepare_series(df: pd.DataFrame, candidates: list[str]):
+    col = pick_column(df, candidates)
+    series = df.set_index("method")[col].astype(float)
+    matches = [n for n in series.index
+               if "baseline" in n.lower() or "coarse" in n.lower()
+               or n == BASELINE_LABEL]
+    if not matches:
+        raise ValueError("Could not identify the coarse baseline.")
+    return series, float(series.loc[matches[0]])
 
 
-def bar_style(name: str):
-    name_lower = name.lower()
+def _build_deviation_matrix(series, baseline, sr_rows, bc_cols, model_key):
+    mat = np.full((len(sr_rows), len(bc_cols)), np.nan)
+    for r, sr in enumerate(sr_rows):
+        for c, bc in enumerate(bc_cols):
+            key = model_key.get((sr, bc))
+            if key:
+                val = series.get(key, np.nan)
+                if np.isfinite(val):
+                    mat[r, c] = val - baseline
+    return mat
 
-    if (
-        "swiss coarse" in name_lower
-        or "baseline" in name_lower
-        or "coarse" in name_lower
-        or "obs" in name_lower
-    ):
-        return BC_COLOR["RegCM5 ensemble"], ""
 
-    if "fine-scale" in name_lower:
-        return (
-            BC_COLOR["fine-scale EQM"],
-            HATCH_BY_STAGE["fine-scale EQM"],
-        )
+def _draw_heatmap(ax, mat, sr_rows, bc_cols, cmap_name, fmt,
+                  title, cbar_label, fig):
+    cmap = plt.get_cmap(cmap_name).copy()
+    cmap.set_bad(color="0.88")
 
-    if "cdf-t" in name_lower:
-        colour = BC_COLOR["CDF-t"]
-    elif "dotc" in name_lower:
-        colour = BC_COLOR["dOTC"]
-    else:
-        colour = BC_COLOR["EQM"]
+    finite = mat[np.isfinite(mat)]
+    absmax = max(abs(finite.min()), abs(finite.max()), 1e-6) if finite.size else 1.0
+    norm = TwoSlopeNorm(vmin=-absmax, vcenter=0, vmax=absmax)
 
-    if "ddim" in name_lower:
-        hatch = HATCH_BY_STAGE["DDIM"]
-    elif "u-net" in name_lower or "unet" in name_lower:
-        hatch = HATCH_BY_STAGE["U-Net"]
-    else:
-        hatch = HATCH_BY_STAGE["Bilinear"]
+    im = ax.imshow(mat, cmap=cmap, norm=norm, aspect="auto")
 
-    return colour, hatch
+    # hatch N/A cells
+    for r in range(len(sr_rows)):
+        for c in range(len(bc_cols)):
+            if not np.isfinite(mat[r, c]):
+                ax.add_patch(matplotlib.patches.Rectangle(
+                    (c - 0.5, r - 0.5), 1, 1,
+                    fill=False, hatch="////",
+                    edgecolor="0.70", linewidth=0, zorder=2))
+
+    for r in range(len(sr_rows)):
+        for c in range(len(bc_cols)):
+            val = mat[r, c]
+            if not np.isfinite(val):
+                continue
+            bg = cmap(norm(val))
+            lum = 0.2126 * bg[0] + 0.7152 * bg[1] + 0.0722 * bg[2]
+            txt_color = "white" if lum < 0.45 else "black"
+            ax.text(c, r, fmt.format(val),
+                    ha="center", va="center",
+                    fontsize=19, fontweight="bold", color=txt_color)
+
+    ax.set_xticks(range(len(bc_cols)))
+    ax.set_xticklabels(bc_cols, fontsize=22)
+    ax.set_yticks(range(len(sr_rows)))
+    ax.set_yticklabels(sr_rows, fontsize=22)
+    ax.set_xlabel("BC method", fontsize=22, labelpad=8)
+    ax.set_title(title, pad=12, fontsize=24)
+
+    ax.set_xticks(np.arange(len(bc_cols)) - 0.5, minor=True)
+    ax.set_yticks(np.arange(len(sr_rows)) - 0.5, minor=True)
+    ax.grid(which="minor", color="white", linewidth=1.5)
+    ax.tick_params(which="minor", bottom=False, left=False)
+    ax.tick_params(which="major", length=0)
+    ax.spines[:].set_visible(False)
+
+    cbar = fig.colorbar(im, ax=ax, shrink=0.78, pad=0.03)
+    cbar.set_label(cbar_label, fontsize=20)
+    cbar.ax.tick_params(labelsize=19)
+    cbar.ax.axhline(0, color="black", linewidth=0.8, linestyle="--")
 
 
 def plot_trends(
@@ -147,155 +148,44 @@ def plot_trends(
     output_path: Path,
     show: bool = False,
 ):
-    pr_path = Path(pr_path)
-    tas_path = Path(tas_path)
+    pr_path     = Path(pr_path)
+    tas_path    = Path(tas_path)
     output_path = Path(output_path)
-    apply_paper_style()
 
-    pr_df = read_trend_table(pr_path)
+    pr_df  = read_trend_table(pr_path)
     tas_df = read_trend_table(tas_path)
 
-    pr_raw, pr_baseline = prepare_series(
-        pr_df,
-        ["period_change_pct", "trend_change_pct", "trend_change"],
-    )
+    pr_raw,  pr_bl  = prepare_series(pr_df,  ["period_change_pct",  "trend_change_pct",  "trend_change"])
+    tas_raw, tas_bl = prepare_series(tas_df, ["period_change_abs",  "trend_change_abs",  "trend_change"])
 
-    tas_raw, tas_baseline = prepare_series(
-        tas_df,
-        ["period_change_abs", "trend_change_abs", "trend_change"],
-    )
+    tas_mat = _build_deviation_matrix(tas_raw, tas_bl, SR_ROWS, BC_COLS, MODEL_KEY)
+    pr_mat  = _build_deviation_matrix(pr_raw,  pr_bl,  SR_ROWS, BC_COLS, MODEL_KEY)
 
-    models = [
-        model
-        for model in MODEL_ORDER
-        if model in tas_raw.index or model in pr_raw.index
-    ]
+    fig, axes = plt.subplots(1, 2, figsize=(20, 9))
 
-    all_models = [BASELINE_LABEL, *models]
+    _draw_heatmap(axes[0], tas_mat, SR_ROWS, BC_COLS,
+                  cmap_name="RdBu_r",
+                  fmt="{:+.2f}",
+                  title=" (a) Temperature",
+                  cbar_label=r"$\Delta T_\mathrm{model} - \Delta T_\mathrm{coarse}$  (°C)",
+                  fig=fig)
+    axes[0].text(0.5, -0.26,
+                 f"Coarse baseline: $\\Delta T$ = {tas_bl:+.2f} °C",
+                 transform=axes[0].transAxes, ha="center",
+                 fontsize=20, color="0.40")
 
-    display_labels = [
-        "RegCM5 ensemble" if model == BASELINE_LABEL else model
-        for model in all_models
-    ]
+    _draw_heatmap(axes[1], pr_mat, SR_ROWS, BC_COLS,
+                  cmap_name="BrBG",
+                  fmt="{:+.1f}",
+                  title=" (b) Precipitation",
+                  cbar_label=r"$\Delta P_\mathrm{model} - \Delta P_\mathrm{coarse}$  (pp)",
+                  fig=fig)
+    axes[1].text(0.5, -0.26,
+                 f"Coarse baseline: $\\Delta P$ = {pr_bl:+.1f} %",
+                 transform=axes[1].transAxes, ha="center",
+                 fontsize=20, color="0.40")
 
-    tas_values = tas_raw.reindex(all_models).to_numpy()
-    pr_values = pr_raw.reindex(all_models).to_numpy()
-
-    y = np.arange(len(all_models))
-
-    styles = [bar_style(model) for model in all_models]
-    colours = [style[0] for style in styles]
-    hatches = [style[1] for style in styles]
-
-    fig, axes = plt.subplots(
-        1,
-        2,
-        figsize=(14, 8),
-        sharey=True,
-    )
-
-    for ax, values, baseline, xlabel, title in [
-        (
-            axes[0],
-            tas_values,
-            tas_baseline,
-            "Trend (°C)",
-            "Temperature",
-        ),
-        (
-            axes[1],
-            pr_values,
-            pr_baseline,
-            "Trend (%)",
-            "Precipitation",
-        ),
-    ]:
-        bars = ax.barh(
-            y,
-            values,
-            color=colours,
-            edgecolor="black",
-            linewidth=0.8,
-            alpha=0.95,
-        )
-
-        for bar, hatch in zip(bars, hatches):
-            bar.set_hatch(hatch)
-
-        ax.axvline(
-            baseline,
-            color="#4D4D4D",
-            linewidth=1.5,
-            linestyle="--",
-            zorder=2,
-        )
-
-        ax.set_yticks(y)
-        ax.set_yticklabels(display_labels, fontsize=20)
-        ax.set_xlabel(xlabel, fontsize=22)
-        ax.set_title(title, fontsize=24)
-        ax.grid(False)
-
-        ax.spines["top"].set_visible(False)
-        ax.spines["right"].set_visible(False)
-
-    axes[0].invert_yaxis()
-
-    colour_proxies = [
-        Patch(
-            facecolor=colour,
-            edgecolor="black",
-            label=label,
-        )
-        for label, colour in [
-            ("EQM", BC_COLOR["EQM"]),
-            ("CDF-t", BC_COLOR["CDF-t"]),
-            ("dOTC", BC_COLOR["dOTC"]),
-            ("RegCM5 ensemble", BC_COLOR["RegCM5 ensemble"]),
-            ("fine-scale EQM", BC_COLOR["fine-scale EQM"]),
-        ]
-    ]
-
-    stage_proxies = [
-        Patch(
-            facecolor="white",
-            edgecolor="black",
-            hatch=HATCH_BY_STAGE[stage],
-            label=stage,
-        )
-        for stage in [
-            "Bilinear",
-            "U-Net",
-            "DDIM",
-            "fine-scale EQM",
-        ]
-    ]
-
-    fig.legend(
-        handles=stage_proxies,
-        loc="lower center",
-        bbox_to_anchor=(0.38, 0.01),
-        ncol=1,
-        frameon=False,
-        fontsize=18,
-    )
-
-    fig.legend(
-        handles=colour_proxies,
-        loc="lower center",
-        bbox_to_anchor=(0.62, 0.01),
-        ncol=1,
-        frameon=False,
-        fontsize=18,
-    )
-
-    fig.subplots_adjust(
-        bottom=0.32,
-        left=0.08,
-        right=0.97,
-        wspace=0.08,
-    )
-
+    fig.subplots_adjust(left=0.10, right=0.97, top=0.93, bottom=0.22, wspace=0.65)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(output_path, bbox_inches="tight", dpi=300)
 
@@ -306,55 +196,15 @@ def plot_trends(
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Plot temperature and precipitation trends."
-    )
-
-    parser.add_argument(
-        "--pr",
-        required=True,
-        type=Path,
-        help="Path to the precipitation trend CSV.",
-    )
-
-    parser.add_argument(
-        "--tas",
-        required=True,
-        type=Path,
-        help="Path to the temperature trend CSV.",
-    )
-
-    parser.add_argument(
-        "--output",
-        type=Path,
-        default=Path("Figures/Trends_DDIM.pdf"),
-        help="Output figure path.",
-    )
-
-    parser.add_argument(
-        "--show",
-        action="store_true",
-        help="Display the figure interactively.",
-    )
-
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--pr",     required=True, type=Path)
+    parser.add_argument("--tas",    required=True, type=Path)
+    parser.add_argument("--output", type=Path, default=Path("Figures/fig_14.pdf"))
+    parser.add_argument("--show",   action="store_true")
     args = parser.parse_args()
-
-    plot_trends(
-        pr_path=args.pr,
-        tas_path=args.tas,
-        output_path=args.output,
-        show=args.show,
-    )
+    plot_trends(pr_path=args.pr, tas_path=args.tas,
+                output_path=args.output, show=args.show)
 
 
 if __name__ == "__main__":
     main()
-
-
-
-
-"""python plot_trends.py \
-  --pr  Tables/pr_file.csv \
-  --tas Tables/tas_file.csv \
-  --output Figures/Trends_DDIM.pdf
-"""

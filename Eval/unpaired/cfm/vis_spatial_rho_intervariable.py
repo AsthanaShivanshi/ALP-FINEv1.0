@@ -1,201 +1,219 @@
 import re
-import numpy as np
-import matplotlib.pyplot as plt
 from pathlib import Path
-import pandas as pd
+
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+from matplotlib.lines import Line2D
+import numpy as np
+import pandas as pd
 
-import matplotlib as mpl
-from matplotlib.patches import Patch
 
-
-mpl.rcParams.update({
-    "text.usetex":      False,
-    "font.family":      "serif",
-    "font.serif":       ["Times New Roman", "DejaVu Serif"],
-    "mathtext.fontset": "stix",
-    "axes.titlesize":   18,
-    "axes.labelsize":   15,
-    "legend.fontsize":  15,
-    "xtick.labelsize":  16,
-    "ytick.labelsize":  16,
-    "axes.linewidth":   0.8,
-    "axes.titleweight": "bold",
-    "figure.dpi":       150,
+plt.rcParams.update({
+    "text.usetex":           False,
+    "font.family":           "sans-serif",
+    "font.sans-serif":       ["Helvetica", "Arial", "DejaVu Sans"],
+    "mathtext.fontset":      "dejavusans",
+    "axes.unicode_minus":    False,
+    "axes.titlesize":        30,
+    "axes.labelsize":        25,
+    "xtick.labelsize":       22,
+    "ytick.labelsize":       22,
+    "legend.fontsize":       22,
+    "legend.title_fontsize": 23,
+    "axes.linewidth":        0.9,
+    "axes.titleweight":      "bold",
+    "figure.dpi":            300,
+    "savefig.dpi":           400,
+    "pdf.fonttype":          42,
+    "ps.fonttype":           42,
 })
 
-
-cmap = plt.get_cmap("tab10")
-
 BC_COLOR = {
-    "EQM": "#E69F00",
+    "EQM":   "#E69F00",
     "CDF-t": "#0072B2",
-    "dOTC": "#009E73",
-    "fine-scale EQM": "white",
-    "OBS ": "black",
-}
-LS_BY_STAGE = {
-    "Bilinear": ":",
-    "U-Net": "-.",
-    "CFM": "-",
-    "fine-scale": "--",
+    "dOTC":  "#009E73",
 }
 
-HATCH_BY_STAGE = {
-    "Bilinear": "///",
-    "U-Net": "***",
-    "CFM": "xxx",
-    "fine-scale": "...",
-}
+STAGE_GROUPS = [
+    ("Bilinear", [
+        "EQM + Bilinear",
+        "CDF-t + Bilinear",
+        "dOTC + Bilinear",
+    ]),
+    ("U-Net", [
+        "EQM + Bilinear + U-Net",
+        "CDF-t + Bilinear + U-Net",
+        "dOTC + Bilinear + U-Net",
+    ]),
+    ("CFM", [
+        "EQM + Bilinear + U-Net + CFM",
+        "CDF-t + Bilinear + U-Net + CFM",
+        "dOTC + Bilinear + U-Net + CFM",
+    ]),
+    ("fine-scale\nEQM", [
+        "fine-scale EQM",
+    ]),
+    ("OBS", ["OBS"]),
+]
+
+BC_ORDER   = ["EQM", "CDF-t", "dOTC"]
+BC_OFFSETS = [-0.28, 0.0, 0.28]
+BOX_W      = 0.22
+GROUP_GAP  = 1.6
+
+BASE     = Path(__file__).resolve().parent
+DATA_DIR = BASE / "TP_Rho_bcsr_csv" / "per_label_csv"
+OUT      = BASE / "Figures" / "fig_11.pdf"
 
 
-def _determine_bc_and_stage(label: str):
-    label_lower = label.lower()
-    parts = [p.strip() for p in label.split("+")]
-    bc = parts[0] if parts else label
-    if "fine-scale" in bc.lower() or "fine scale" in bc.lower():
-        return "fine-scale EQM", "fine-scale"
-
-    if "eqm" in bc.lower():
-        bc_key = "EQM"
-    elif "cdf" in bc.lower():
-        bc_key = "CDF-t"
-    elif "dotc" in bc.lower() or "d otc" in bc.lower() or "dotc" in bc:
-        bc_key = "dOTC"
-    elif "obs" in bc.lower():
-        bc_key = "OBS (spatial analysis)"
+def _determine_bc_and_stage(label: str) -> tuple[str, str]:
+    low = label.lower()
+    if "fine-scale" in low or "fine scale" in low:
+        return "fine-scale EQM", "fine-scale EQM"
+    head = label.split("+")[0].strip().lower()
+    if "eqm" in head:
+        bc = "EQM"
+    elif "cdf" in head:
+        bc = "CDF-t"
+    elif "dotc" in head:
+        bc = "dOTC"
     else:
-        bc_key = bc
-
-    if "cfm" in label_lower:
+        bc = label.split("+")[0].strip()
+    if "cfm" in low:
         stage = "CFM"
-    elif "u-net" in label_lower or "u net" in label_lower or "unet" in label_lower:
+    elif re.search(r"u[-\s]?net", low):
         stage = "U-Net"
-    elif "bilinear" in label_lower:
-        stage = "Bilinear"
     else:
         stage = "Bilinear"
-    return bc_key, stage
-
-ROW_ORDER = [
-    "EQM + Bilinear",
-    "CDF-t + Bilinear",
-    "dOTC + Bilinear",
-    "EQM + Bilinear + U-Net",
-    "CDF-t + Bilinear + U-Net",
-    "dOTC + Bilinear + U-Net",
-    "EQM + Bilinear + U-Net + CFM",
-    "CDF-t + Bilinear + U-Net + CFM",
-    "dOTC + Bilinear + U-Net + CFM",
-    "fine-scale EQM",
-]
-
-p = Path(__file__).resolve().parent / "TP_Rho_bcsr_csv" / "per_label_csv"
-files = sorted(p.glob("tp_rho_*.npz"))
-
-labels = []
-mod_boxes = []
-csv_annots = []
-rmses = []
-
-obs_all = np.asarray(np.load(files[0])["obs_rhos"])
-obs_box = obs_all[np.isfinite(obs_all)]
-
-bc_to_color = {}
-seen_stages = []
-
-for fn in files:
-    data = np.load(fn)
-    mod = data["mod_rhos"]        # (E, T)
-    mod_flat = np.asarray(mod).ravel()
-    mod_flat = mod_flat[np.isfinite(mod_flat)]
-
-    label = fn.stem.replace("tp_rho_","").replace("_"," ")
-    labels.append(label)
-    mod_boxes.append(mod_flat)
-
-    bc, stage = _determine_bc_and_stage(label)
-    if bc not in bc_to_color:
-        bc_to_color[bc] = BC_COLOR.get(bc, cmap(len(bc_to_color) % 10))
-    if stage not in seen_stages:
-        seen_stages.append(stage)
-
-    csvp = fn.with_name(fn.stem.replace("tp_rho_", "tp_rho_rmse_") + ".csv")
-
-    df = pd.read_csv(csvp)
-    rmse_val = float(df["rmse"].mean())
-    annot = f"rmse={rmse_val:.3f}"
-    csv_annots.append(annot)
-    rmses.append(rmse_val)
+    return bc, stage
 
 
+def load_data(data_dir: Path) -> tuple[np.ndarray, dict[str, np.ndarray]]:
+    files = sorted(data_dir.glob("tp_rho_*.npz"))
+    if not files:
+        raise SystemExit(f"No tp_rho_*.npz files in {data_dir}")
 
-label_to_box = dict(zip(labels, mod_boxes))
-ordered_models = [m for m in ROW_ORDER if m in label_to_box]
-mod_boxes_ordered = [label_to_box[m] for m in ordered_models]
+    obs_box: np.ndarray | None = None
+    label_to_data: dict[str, np.ndarray] = {}
 
-all_boxes = [obs_box] + mod_boxes_ordered
-all_labels = ["OBS"] + ordered_models
+    for fn in files:
+        with np.load(fn) as npz:
+            if obs_box is None and "obs_rhos" in npz.files:
+                arr = np.asarray(npz["obs_rhos"]).ravel()
+                obs_box = arr[np.isfinite(arr)]
+            if "mod_rhos" in npz.files:
+                label = fn.stem.replace("tp_rho_", "").replace("_", " ")
+                arr = np.asarray(npz["mod_rhos"]).ravel()
+                label_to_data[label] = arr[np.isfinite(arr)]
 
-plt.figure(figsize=(14, 6))
+    return obs_box, label_to_data
 
-model_color = "#377eb8"  
-fine_color = "#ffffff"  
-obs_face = "#ffffff"
-obs_edge = "#000000"
 
-bp = plt.boxplot(all_boxes, labels=all_labels, patch_artist=True, showfliers=False, widths=0.6)
-
-for i, box in enumerate(bp["boxes"]):
-    if i == 0:
-        box.set(facecolor=obs_face, edgecolor=obs_edge, linewidth=1.0, alpha=1.0)
-    else:
-        label = all_labels[i]
-        bc, stage = _determine_bc_and_stage(label)
-        color = bc_to_color.get(bc, model_color)
-        if bc == "fine-scale EQM":
-            color = fine_color
-        hatch = HATCH_BY_STAGE.get(stage, "")
-        box.set(facecolor=color, edgecolor="black", linewidth=1.0, alpha=0.95, hatch=hatch)
-
-for line in bp.get("medians", []):
-    line.set(linewidth=0)  # hide median
-for line in bp.get("whiskers", []) + bp.get("caps", []):
-    line.set(color="black", linewidth=1.0)
-
-# draw mean line for each box
-BOX_WIDTH = 0.6
-for i, data in enumerate(all_boxes):
-    if data.size == 0:
-        continue
+def draw_box(ax, data, pos, color, lw_edge=1.1):
+    bp = ax.boxplot(
+        [data],
+        positions=[pos],
+        widths=BOX_W,
+        patch_artist=True,
+        showfliers=False,
+        medianprops=dict(linewidth=0),
+    )
+    bp["boxes"][0].set(facecolor=color, edgecolor="black", linewidth=lw_edge, alpha=0.90)
+    for line in bp["whiskers"] + bp["caps"]:
+        line.set(color="black", linewidth=0.9)
     mean_val = np.nanmean(data)
-    plt.plot([i + 1 - BOX_WIDTH / 2, i + 1 + BOX_WIDTH / 2], [mean_val, mean_val],
-             color="black", linewidth=1.8, solid_capstyle="round", zorder=5)
-
-# OBS mean reference line
-obs_mean = np.nanmean(obs_box)
-plt.axhline(obs_mean, color="black", linewidth=1.2, linestyle="--", alpha=0.7, zorder=3)
-
-plt.ylabel("ρ_s(T, P)")
-plt.xticks(rotation=45, ha="right")
-plt.grid(axis="y", linestyle="--", alpha=0.35)
-
-y_max = np.nanmax([np.nanmax(b) if b.size else np.nan for b in all_boxes])
-y_min = np.nanmin([np.nanmin(b) if b.size else np.nan for b in all_boxes])
-yrange = (y_max - y_min) if np.isfinite(y_max - y_min) and (y_max - y_min) > 0 else 1.0
+    if np.isfinite(mean_val):
+        ax.plot([pos - BOX_W / 2, pos + BOX_W / 2], [mean_val, mean_val],
+                color="black", linewidth=2.2, solid_capstyle="round", zorder=5)
 
 
-color_proxies = [
-    Patch(facecolor=bc_to_color.get(b, cmap(i)), edgecolor="black", label=b)
-    for i, b in enumerate(bc_to_color.keys())
-]
-ls_proxies = [
-    Patch(facecolor="white", edgecolor="black", hatch=HATCH_BY_STAGE.get(s, ""), label=s)
-    for s in seen_stages
-]
+def main():
+    obs_box, label_to_data = load_data(DATA_DIR)
+    if obs_box is not None:
+        label_to_data["OBS"] = obs_box
 
-plt.ylim(y_min - 0.05 * yrange, y_max + 0.05 * yrange)
+    n_groups    = len(STAGE_GROUPS)
+    group_ctrs  = [i * GROUP_GAP for i in range(n_groups)]
+    tick_labels = [sg[0] for sg in STAGE_GROUPS]
 
-plt.tight_layout()
-plt.savefig("Figures/spearman_space_intervariable_rho.pdf", dpi=300)
+    fig, ax = plt.subplots(figsize=(14, 9))
+
+    obs_mean = np.nanmean(obs_box) if obs_box is not None else None
+    all_vals: list[float] = []
+
+    for g_idx, (stage_lbl, model_keys) in enumerate(STAGE_GROUPS):
+        ctr = group_ctrs[g_idx]
+
+        if len(model_keys) == 1:
+            key  = model_keys[0]
+            col  = "white" if key == "OBS" else "#AAAAAA"
+            data = label_to_data.get(key)
+            if data is not None and data.size:
+                draw_box(ax, data, ctr, color=col, lw_edge=1.4)
+                all_vals.extend(data.tolist())
+        else:
+            for bc, offset in zip(BC_ORDER, BC_OFFSETS):
+                key  = model_keys[BC_ORDER.index(bc)]
+                data = label_to_data.get(key)
+                if data is not None and data.size:
+                    draw_box(ax, data, ctr + offset, BC_COLOR[bc])
+                    all_vals.extend(data.tolist())
+
+        if g_idx < n_groups - 1:
+            ax.axvline(ctr + GROUP_GAP / 2, color="0.82", linewidth=0.8,
+                       linestyle="--", zorder=0)
+
+    if obs_mean is not None:
+        ax.axhline(obs_mean, color="black", linewidth=1.8, linestyle="--",
+                   alpha=0.85, zorder=3)
+
+    ax.set_ylabel(r"$\rho_{T,P}(s)$", fontsize=25, labelpad=10)
+    ax.set_xticks(group_ctrs)
+    ax.set_xticklabels(tick_labels, fontsize=22)
+    ax.set_xlim(group_ctrs[0] - 0.7, group_ctrs[-1] + 0.7)
+    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    ax.spines["top"].set_visible(False)
+    ax.spines["right"].set_visible(False)
+
+    finite = [v for v in all_vals if np.isfinite(v)]
+    if finite:
+        lo, hi = min(finite), max(finite)
+        rng = (hi - lo) or 1.0
+        ax.set_ylim(lo - 0.05 * rng, hi + 0.12 * rng)
+
+    bc_handles = [
+        mpatches.Patch(facecolor=BC_COLOR[bc], edgecolor="black",
+                       linewidth=0.8, label=bc)
+        for bc in BC_ORDER
+    ]
+    fs_handle      = mpatches.Patch(facecolor="#AAAAAA", edgecolor="black",
+                                     linewidth=1.2, label="fine-scale EQM")
+    obs_box_handle = mpatches.Patch(facecolor="white", edgecolor="black",
+                                     linewidth=1.4, label="OBS")
+
+    fig.legend(
+        handles=bc_handles + [fs_handle, obs_box_handle],
+        loc="lower center",
+        ncol=5,
+        frameon=True,
+        facecolor="white",
+        edgecolor="0.75",
+        fontsize=22,
+        handlelength=2.0,
+        handleheight=1.4,
+        handletextpad=0.6,
+        columnspacing=1.4,
+        borderpad=0.8,
+        bbox_to_anchor=(0.5, -0.04),
+    )
+
+    fig.subplots_adjust(bottom=0.18, left=0.10, right=0.99, top=0.95)
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(OUT, dpi=400, bbox_inches="tight")
+    plt.close(fig)
+
+
+if __name__ == "__main__":
+    main()

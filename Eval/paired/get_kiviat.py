@@ -5,30 +5,22 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import seaborn as sns
 from matplotlib import pyplot as plt
 
-from plotstyle import add_bottom_legend, save_paper_figure, style_model_line
-
-sns.set_style("whitegrid")
+from plotstyle import add_bottom_legend, apply_paper_style, save_paper_figure, style_model_line
 
 TEMP_METRICS = (
-    ("CRPS", "CRPS ↓"),
-    ("SSIM", "1-SSIM ↓"),
-    ("RMSE", "RMSE ↓"),
-    ("MAE", "MAE ↓"),
-    ("PITD", "PITD ↓"),
-    ("RALSD", "RALSD ↓"),
-
-
+    ("CRPS",  "CRPS $\\downarrow$"),
+    ("SSIM",  "1-SSIM $\\downarrow$"),
+    ("RMSE",  "RMSE $\\downarrow$"),
+    ("MAE",   "MAE $\\downarrow$"),
+    ("PITD",  "PITD $\\downarrow$"),
+    ("RALSD", "RALSD $\\downarrow$"),
 )
 
-PRECIP_METRICS = TEMP_METRICS 
+PRECIP_METRICS = TEMP_METRICS
 
-MODEL_STYLE_OVERRIDES = {
-    "DDIM": {"color": "red", "linewidth": 3},
-    "CFM": {"color": "green", "linewidth": 3},
-}
+MODEL_STYLE_OVERRIDES: dict = {}
 
 
 def _find_column(df: pd.DataFrame, candidates: tuple[str, ...] | list[str]) -> str:
@@ -119,9 +111,9 @@ def _plot_kiviat_axis(ax: plt.Axes, mean_data: np.ndarray, models, metric_labels
     ax.set_yticklabels(["0.25", "0.50", "0.75", "1.00"])
     ax.set_rlabel_position(20)
     ax.set_xticks(angles)
-    ax.set_xticklabels(metric_labels, fontsize=12, fontweight="bold")
+    ax.set_xticklabels(metric_labels, fontsize=14, fontweight="bold")
     ax.tick_params(axis="x", pad=12)
-    ax.tick_params(axis="y", labelsize=10)
+    ax.tick_params(axis="y", labelsize=12)
     ax.grid(True, linestyle="--", linewidth=1, alpha=0.65)
 
 
@@ -132,6 +124,7 @@ def plot_kiviat_from_csv(
     temperature_name: str = "temp",
     precipitation_name: str = "precip",
 ):
+    apply_paper_style()
     df = pd.read_csv(csv_path)
     df.columns = df.columns.str.strip()
 
@@ -157,8 +150,8 @@ def plot_kiviat_from_csv(
     _plot_kiviat_axis(axes[0], temp_mean, models, temp_labels)
     _plot_kiviat_axis(axes[1], pr_mean, models, precip_labels)
 
-    axes[0].set_title("(a) Temperature", fontsize=15, fontweight="bold", loc="left", pad=20)
-    axes[1].set_title("(b) Precipitation", fontsize=15, fontweight="bold", loc="left", pad=20)
+    axes[0].set_title("(a) Temperature", fontsize=18, loc="left", pad=20)
+    axes[1].set_title("(b) Precipitation", fontsize=18, loc="left", pad=20)
 
 
 

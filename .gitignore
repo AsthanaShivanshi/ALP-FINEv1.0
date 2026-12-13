@@ -1,7 +1,8 @@
 .DS_Store
-._*.DS_Store
+._*
 .micromamba
 
+*.tar.gz
 environment.sh
 base_dir.sh
 diffscaler.sh

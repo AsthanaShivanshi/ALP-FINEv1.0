@@ -3,20 +3,23 @@ from pathlib import Path
 import matplotlib
 import matplotlib.ticker
 matplotlib.use("Agg")
+from matplotlib.gridspec import GridSpec
 
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 
+from plotstyle import add_bottom_legend, apply_paper_style, style_model_line
+
 SCRIPT_PATH = Path(__file__).resolve()
 PAPER_STATS_DIR = SCRIPT_PATH.parent
 SPEC_DIR = PAPER_STATS_DIR / "Spectra"
-OUT = PAPER_STATS_DIR / "Figures" / "psd_wavelength.png"
+OUT = PAPER_STATS_DIR / "Figures" / "psd_wavelength.pdf"
 RALSD_CSV = PAPER_STATS_DIR / "L2_SIMPLIFIED_ralsd_spectra_SR.csv"
 
 EPS = 1e-30
-TOP_LEGEND_FONTSIZE = 11
 
+PANEL_LABELS = [["(a)", "(c)"], ["(b)", "(d)"]]
 
 DX_KM = 1.0
 
@@ -41,12 +44,16 @@ def _k_to_wavelength_km(k: np.ndarray) -> np.ndarray:
     return wl
 
 
-def _plot_variable(ax_top, ax_bottom, npz_path: Path, variable: str, title: str, ralsd_lookup: dict):
+def _plot_variable(ax_top, ax_bottom, npz_path: Path, variable: str, title: str,
+                   ralsd_lookup: dict, panel_psd: str, panel_ratio: str,
+                   show_xlabel: bool = False):
     if not npz_path.exists():
         ax_top.set_axis_off()
         ax_bottom.set_axis_off()
         ax_top.set_title(f"{title} (missing)")
-        return
+        return []
+
+    handles = []
 
     with np.load(npz_path) as data:
         k = np.asarray(data["k"])
@@ -63,26 +70,30 @@ def _plot_variable(ax_top, ax_bottom, npz_path: Path, variable: str, title: str,
         wl = wl[sort_idx]
         obs = obs[sort_idx]
 
-        ax_top.loglog(wl, obs, color="k", lw=1.8, label="Obs")
+        line, = ax_top.loglog(wl, obs, color="#444444", lw=2.3, ls="--", label="Obs")
+        handles.append(line)
 
         for name in model_names:
             arr = np.asarray(data[name])[finite][sort_idx]
             ralsd = ralsd_lookup.get((variable, name), None)
             label = f"{name} (RALSD={ralsd:.2f} dB)" if ralsd is not None else name
-            ax_top.loglog(wl, arr, lw=1.4, label=label)
+            style = style_model_line(name)
+            line, = ax_top.loglog(wl, arr, label=label, **style)
+            handles.append(line)
 
             ratio = arr / np.maximum(obs, EPS)
-            ax_bottom.loglog(wl, ratio, lw=1.4)
+            ax_bottom.loglog(wl, ratio, **style)
 
-    ax_top.set_title(title)
-    ax_top.set_ylabel(f"Power ({units})" if units else "Power")
-    ax_top.grid(True, which="both", ls=":")
-    ax_top.legend(fontsize=TOP_LEGEND_FONTSIZE)
+    ax_top.set_title(title, fontsize=22)
+    ax_top.set_ylabel(f"Power ({units})" if units else "Power", fontsize=17)
+    ax_top.grid(True, which="both", ls="--", alpha=0.5)
 
-    ax_bottom.axhline(1.0, color="k", ls="--", lw=1)
-    ax_bottom.set_xlabel("Wavelength (km)")
-    ax_bottom.set_ylabel("Spectral ratio (model / obs)")
-    ax_bottom.grid(True, which="both", ls=":")
+    ax_top.text(0.02, 0.97, panel_psd, transform=ax_top.transAxes,
+                ha="left", va="top", fontsize=18, fontweight="bold")
+
+    ax_bottom.axhline(1.0, color="#444444", ls="--", lw=1.2)
+    ax_bottom.set_ylabel(r"Spectral ratio (model obs$^{-1}$)", fontsize=17)
+    ax_bottom.grid(True, which="both", ls="--", alpha=0.5)
 
     ax_top.set_xlim(12, 2)
     ax_bottom.set_xlim(12, 2)
@@ -90,27 +101,64 @@ def _plot_variable(ax_top, ax_bottom, npz_path: Path, variable: str, title: str,
     ax_bottom.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda x, _: f"{int(x)}"))
     ax_bottom.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
 
+    ax_bottom.text(0.02, 0.97, panel_ratio, transform=ax_bottom.transAxes,
+                   ha="left", va="top", fontsize=18, fontweight="bold")
+
+    if show_xlabel:
+        ax_bottom.set_xlabel("Wavelength (km)", fontsize=17)
+
+    return handles
+
 
 
 def plot_saved_spectra(out_path: Path):
+    apply_paper_style()
     ralsd_lookup = _load_ralsd_lookup(RALSD_CSV)
 
     variables = [
-        ("temp", "Temperature"),
-        ("precip", "Precipitation"),
+        ("temp",   "Temperature (tas)"),
+        ("precip", "Precipitation (pr)"),
     ]
 
-    fig, axs = plt.subplots(2, 2, figsize=(18, 12), squeeze=False, sharex="col")
+    fig = plt.figure(figsize=(18, 12))
+    gs = GridSpec(2, 2, figure=fig, height_ratios=[2, 1], hspace=0.18, wspace=0.35)
+    axs = [[fig.add_subplot(gs[row, col]) for col in range(2)] for row in range(2)]
+
+    for col in range(2):
+        axs[1][col].sharex(axs[0][col])
+        plt.setp(axs[0][col].get_xticklabels(), visible=False)
+        axs[0][col].tick_params(axis="x", which="both", length=0)
+
+    all_handles, all_labels = [], []
 
     for col, (variable, title) in enumerate(variables):
-        npz_path = SPEC_DIR / f"{variable}.npz"
-        _plot_variable(axs[0, col], axs[1, col], npz_path, variable, title, ralsd_lookup)
-        plt.setp(axs[0, col].get_xticklabels(), visible=False)
-        axs[0, col].tick_params(axis="x", which="both", length=0)
+        npz_path = SPEC_DIR / f"{variable}_spectra.npz"
+        handles = _plot_variable(
+            axs[0][col], axs[1][col], npz_path, variable, title, ralsd_lookup,
+            panel_psd=PANEL_LABELS[0][col],
+            panel_ratio=PANEL_LABELS[1][col],
+            show_xlabel=True,
+        )
+        if col == 0:
+            all_handles = handles
+            all_labels = [h.get_label() for h in handles]
 
-    fig.subplots_adjust(bottom=0.12, top=0.95, left=0.10, right=0.98, hspace=0.18, wspace=0.35)
+    fig.legend(
+        all_handles, all_labels,
+        loc="lower center",
+        ncol=2,
+        frameon=True,
+        fontsize=20,
+        handlelength=2.5,
+        handleheight=1.2,
+        handletextpad=0.6,
+        columnspacing=1.4,
+        bbox_to_anchor=(0.5, -0.03),
+    )
+    fig.subplots_adjust(bottom=0.20, top=0.95, left=0.10, right=0.98)
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=400, bbox_inches="tight")
+    fig.savefig(out_path, dpi=300)
     plt.close(fig)
 
 
