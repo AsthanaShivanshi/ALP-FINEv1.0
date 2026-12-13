@@ -13,12 +13,12 @@ from plotstyle import add_bottom_legend, save_paper_figure, style_model_line
 sns.set_style("whitegrid")
 
 TEMP_METRICS = (
-    ("CRPS", "a) CRPS ↓"),
-    ("SSIM", "b) 1-SSIM ↓"),
-    ("RMSE", "c) RMSE ↓"),
-    ("MAE", "d) MAE ↓"),
-    ("PITD", "e) PITD ↓"),
-    ("RALSD", "f) RALSD ↓"),
+    ("CRPS", "CRPS ↓"),
+    ("SSIM", "1-SSIM ↓"),
+    ("RMSE", "RMSE ↓"),
+    ("MAE", "MAE ↓"),
+    ("PITD", "PITD ↓"),
+    ("RALSD", "RALSD ↓"),
 
 
 )
@@ -117,10 +117,10 @@ def _plot_kiviat_axis(ax: plt.Axes, mean_data: np.ndarray, models, metric_labels
     ax.set_ylim(0, 1)
     ax.set_yticks([0.25, 0.50, 0.75, 1.00])
     ax.set_yticklabels(["0.25", "0.50", "0.75", "1.00"])
-    ax.set_rlabel_position(90)
+    ax.set_rlabel_position(20)
     ax.set_xticks(angles)
     ax.set_xticklabels(metric_labels, fontsize=12, fontweight="bold")
-    ax.tick_params(axis="x", pad=8)  # bring metric labels closer to axis so alphabet labels can sit further out
+    ax.tick_params(axis="x", pad=12)
     ax.tick_params(axis="y", labelsize=10)
     ax.grid(True, linestyle="--", linewidth=1, alpha=0.65)
 
@@ -157,13 +157,13 @@ def plot_kiviat_from_csv(
     _plot_kiviat_axis(axes[0], temp_mean, models, temp_labels)
     _plot_kiviat_axis(axes[1], pr_mean, models, precip_labels)
 
-    axes[0].set_title("Temperature", fontsize=15, fontweight="bold", loc="left", pad=20)
-    axes[1].set_title("Precipitation", fontsize=15, fontweight="bold", loc="right", pad=45)
+    axes[0].set_title("(a) Temperature", fontsize=15, fontweight="bold", loc="left", pad=20)
+    axes[1].set_title("(b) Precipitation", fontsize=15, fontweight="bold", loc="left", pad=20)
 
 
 
 
-    fig.subplots_adjust(wspace=0.35, bottom=0.18, top=0.92)
+    fig.subplots_adjust(wspace=0.50, bottom=0.18, top=0.92)
 
     handles, labels = axes[0].get_legend_handles_labels()
     add_bottom_legend(fig, handles, labels, ncol=len(models))

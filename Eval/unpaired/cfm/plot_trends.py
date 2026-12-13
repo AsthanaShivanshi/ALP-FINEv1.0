@@ -3,6 +3,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+import matplotlib
+matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
@@ -10,6 +12,21 @@ from matplotlib.patches import Patch
 
 from plotstyle import apply_paper_style
 
+plt.rcParams.update({
+    "text.usetex":        False,
+    "font.family":        "sans-serif",
+    "font.sans-serif":    ["Helvetica", "Arial", "DejaVu Sans"],
+    "axes.labelsize":     22,
+    "xtick.labelsize":    20,
+    "ytick.labelsize":    20,
+    "axes.titlesize":     24,
+    "axes.titleweight":   "bold",
+    "legend.fontsize":    18,
+    "figure.dpi":         300,
+    "savefig.dpi":        400,
+    "pdf.fonttype":       42,
+    "ps.fonttype":        42,
+})
 
 BASELINE_LABEL = "Swiss coarse"
 
@@ -214,9 +231,9 @@ def plot_trends(
         )
 
         ax.set_yticks(y)
-        ax.set_yticklabels(display_labels)
-        ax.set_xlabel(xlabel)
-        ax.set_title(title)
+        ax.set_yticklabels(display_labels, fontsize=20)
+        ax.set_xlabel(xlabel, fontsize=22)
+        ax.set_title(title, fontsize=24)
         ax.grid(False)
 
         ax.spines["top"].set_visible(False)
@@ -260,6 +277,7 @@ def plot_trends(
         bbox_to_anchor=(0.38, 0.01),
         ncol=1,
         frameon=False,
+        fontsize=18,
     )
 
     fig.legend(
@@ -268,6 +286,7 @@ def plot_trends(
         bbox_to_anchor=(0.62, 0.01),
         ncol=1,
         frameon=False,
+        fontsize=18,
     )
 
     fig.subplots_adjust(

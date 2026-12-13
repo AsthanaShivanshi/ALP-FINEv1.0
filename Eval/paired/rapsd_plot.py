@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import matplotlib
+import matplotlib.ticker
 matplotlib.use("Agg")
 
 import numpy as np
@@ -74,7 +75,7 @@ def _plot_variable(ax_top, ax_bottom, npz_path: Path, variable: str, title: str,
             ax_bottom.loglog(wl, ratio, lw=1.4)
 
     ax_top.set_title(title)
-    ax_top.set_ylabel(f"PSD ({units})" if units else "PSD")
+    ax_top.set_ylabel(f"Power ({units})" if units else "Power")
     ax_top.grid(True, which="both", ls=":")
     ax_top.legend(fontsize=TOP_LEGEND_FONTSIZE)
 
@@ -85,6 +86,9 @@ def _plot_variable(ax_top, ax_bottom, npz_path: Path, variable: str, title: str,
 
     ax_top.set_xlim(12, 2)
     ax_bottom.set_xlim(12, 2)
+    ax_bottom.set_xticks([2, 4, 6, 8, 10, 12])
+    ax_bottom.xaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda x, _: f"{int(x)}"))
+    ax_bottom.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
 
 
 
@@ -96,13 +100,15 @@ def plot_saved_spectra(out_path: Path):
         ("precip", "Precipitation"),
     ]
 
-    fig, axs = plt.subplots(2, 2, figsize=(14, 8), squeeze=False, sharex="col")
+    fig, axs = plt.subplots(2, 2, figsize=(18, 12), squeeze=False, sharex="col")
 
     for col, (variable, title) in enumerate(variables):
         npz_path = SPEC_DIR / f"{variable}.npz"
         _plot_variable(axs[0, col], axs[1, col], npz_path, variable, title, ralsd_lookup)
-        
-    fig.tight_layout()
+        plt.setp(axs[0, col].get_xticklabels(), visible=False)
+        axs[0, col].tick_params(axis="x", which="both", length=0)
+
+    fig.subplots_adjust(bottom=0.12, top=0.95, left=0.10, right=0.98, hspace=0.18, wspace=0.35)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=400, bbox_inches="tight")
     plt.close(fig)

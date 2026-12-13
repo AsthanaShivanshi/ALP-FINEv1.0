@@ -12,16 +12,20 @@ from matplotlib.patches import Patch
 
 plt.rcParams.update(
     {
-        "text.usetex":      False,
-        "font.family":      "serif",
-        "font.serif":       ["Times New Roman", "DejaVu Serif"],
-        "mathtext.fontset": "stix",
-        "axes.titlesize":   13,
-        "axes.labelsize":   11,
-        "legend.fontsize":  13,
-        "xtick.labelsize":  11,
-        "ytick.labelsize":  11,
-        "figure.dpi":       150,
+        "text.usetex":           False,
+        "font.family":           "sans-serif",
+        "font.sans-serif":       ["Helvetica", "Arial", "DejaVu Sans"],
+        "mathtext.fontset":      "dejavusans",
+        "axes.titlesize":        20,
+        "axes.labelsize":        16,
+        "legend.fontsize":       18,
+        "legend.title_fontsize": 19,
+        "xtick.labelsize":       14,
+        "ytick.labelsize":       12,
+        "figure.dpi":            300,
+        "axes.unicode_minus":    False,
+        "pdf.fonttype":          42,
+        "ps.fonttype":           42,
     }
 )
 
@@ -34,13 +38,13 @@ _LW = 2.0
 MODEL_STYLES = {
     "EQM + Bilinear": dict(color="#E69F00", ls=":", lw=_LW, zorder=4),
     "EQM + Bilinear + U-Net": dict(color="#E69F00", ls="-.", lw=_LW, zorder=5),
-    "EQM + Bilinear + U-Net + CFM": dict(color="#E69F00", ls="-", lw=_LW + 0.5, zorder=6),
+    "EQM + Bilinear + U-Net + DDIM": dict(color="#E69F00", ls="-", lw=_LW + 0.5, zorder=6),
     "CDF-t + Bilinear": dict(color="#0072B2", ls=":", lw=_LW, zorder=4),
     "CDF-t + Bilinear + U-Net": dict(color="#0072B2", ls="-.", lw=_LW, zorder=5),
-    "CDF-t + Bilinear + U-Net + CFM": dict(color="#0072B2", ls="-", lw=_LW + 0.5, zorder=6),
+    "CDF-t + Bilinear + U-Net + DDIM": dict(color="#0072B2", ls="-", lw=_LW + 0.5, zorder=6),
     "dOTC + Bilinear": dict(color="#009E73", ls=":", lw=_LW, zorder=4),
     "dOTC + Bilinear + U-Net": dict(color="#009E73", ls="-.", lw=_LW, zorder=5),
-    "dOTC + Bilinear + U-Net + CFM": dict(color="#009E73", ls="-", lw=_LW + 0.5, zorder=6),
+    "dOTC + Bilinear + U-Net + DDIM": dict(color="#009E73", ls="-", lw=_LW + 0.5, zorder=6),
     "fine-scale EQM": dict(color="#000000", ls="--", lw=_LW + 0.5, zorder=7),
 }
 
@@ -54,7 +58,7 @@ BC_COLOR = {
 LS_BY_STAGE = {
     "Bilinear": ":",
     "U-Net": "-.",
-    "CFM": "-",
+    "DDIM": "-",
     "fine-scale EQM": "--",
 }
 
@@ -76,8 +80,8 @@ def _determine_bc_and_stage(label: str):
     else:
         bc_key = bc
 
-    if "cfm" in label_lower:
-        stage = "CFM"
+    if "ddim" in label_lower:
+        stage = "DDIM"
     elif "u-net" in label_lower or "u net" in label_lower or "unet" in label_lower:
         stage = "U-Net"
     elif "bilinear" in label_lower:
@@ -97,19 +101,18 @@ def load_data() -> tuple[pd.DataFrame, pd.DataFrame]:
     common_models = [m for m in mbe.index if m in autocorr.index]
 
     df_tas = pd.DataFrame(index=common_models)
-    df_tas["a) |MBE| ↓"] = mbe.loc[common_models, "tas_MBE"].abs()
-    df_tas["b) 1 - PSS ↓"] = 1.0 - pss.loc[common_models, "tas_PSS"]
-    df_tas["c) RALSD ↓"] = rapsd.loc[common_models, "tas_RALSD"]
-    df_tas["d) 1d |Δ ACF| ↓"] = autocorr.loc[common_models, "tas_lag1_mean"].abs()
-    df_tas["e) |Δ Spearman \n (intervariable)| ↓"] = spearman.loc[common_models, "Mean_4_seasons"].abs()
-
+    df_tas["|MBE| $\\downarrow$"]           = mbe.loc[common_models, "tas_Mean"].abs()
+    df_tas["1-PSS $\\downarrow$"]           = 1.0 - pss.loc[common_models, "tas_PSS"]
+    df_tas["RALSD $\\downarrow$"]           = rapsd.loc[common_models, "tas_RALSD"]
+    df_tas["|$\\Delta$ACF| $\\downarrow$"]  = autocorr.loc[common_models, "tas_lag1_mean"].abs()
+    df_tas["|$\\Delta$Spr.| $\\downarrow$"] = spearman.loc[common_models, "Mean_4_seasons"].abs()
 
     df_pr = pd.DataFrame(index=common_models)
-    df_pr["a) |MBE| ↓"] = mbe.loc[common_models, "pr_MBE"].abs()
-    df_pr["b) 1 - PSS ↓"] = 1.0 - pss.loc[common_models, "pr_PSS"]
-    df_pr["c) RALSD ↓"] = rapsd.loc[common_models, "pr_RALSD"]
-    df_pr["d) 1d |Δ ACF| ↓"] = autocorr.loc[common_models, "pr_lag1_mean"].abs()
-    df_pr["e) 1d |Δ Spearman \n (intervariable)| ↓"] = spearman.loc[common_models, "Mean_4_seasons"].abs()
+    df_pr["|MBE| $\\downarrow$"]           = mbe.loc[common_models, "pr_Mean"].abs()
+    df_pr["1-PSS $\\downarrow$"]           = 1.0 - pss.loc[common_models, "pr_PSS"]
+    df_pr["RALSD $\\downarrow$"]           = rapsd.loc[common_models, "pr_RALSD"]
+    df_pr["|$\\Delta$ACF| $\\downarrow$"]  = autocorr.loc[common_models, "pr_lag1_mean"].abs()
+    df_pr["|$\\Delta$Spr.| $\\downarrow$"] = spearman.loc[common_models, "Mean_4_seasons"].abs()
 
     return df_tas, df_pr
 
@@ -136,13 +139,12 @@ def plot_cobweb(df_norm: pd.DataFrame, title: str, ax: plt.Axes) -> None:
     ax.set_theta_direction(-1)
 
     degrees = np.degrees(angles[:-1])
-    ax.set_thetagrids(degrees, labels=categories, fontsize=14, fontweight="bold",
-                      fontfamily="DejaVu Sans")
-    ax.tick_params(axis="x", pad=20)
+    ax.set_thetagrids(degrees, labels=categories, fontsize=20)
+    ax.tick_params(axis="x", pad=22)
 
     ax.set_rlabel_position(0)
     ax.set_yticks([0.25, 0.5, 0.75, 1.0])
-    ax.set_yticklabels(["0.25", "0.50", "0.75", "1.00"], color="grey", fontsize=11)
+    ax.set_yticklabels(["0.25", "0.50", "0.75", "1.00"], color="grey", fontsize=16)
     ax.set_ylim(0, 1.05)
 
     ax.grid(color="0.85", linestyle="--", linewidth=0.7, alpha=0.6)
@@ -156,8 +158,7 @@ def plot_cobweb(df_norm: pd.DataFrame, title: str, ax: plt.Axes) -> None:
         line_style["alpha"] = 0.85
         ax.plot(angles, values, label=model, **line_style)
 
-    ax.set_title(title, fontsize=18, fontweight="bold", pad=30,
-                 fontfamily="DejaVu Sans")
+    ax.set_title(title, fontsize=24, fontweight="bold", pad=18)
 
 
 def main() -> None:
@@ -165,17 +166,17 @@ def main() -> None:
     norm_tas = normalize_01(df_tas)
     norm_pr = normalize_01(df_pr)
 
-    fig, axes = plt.subplots(1, 2, figsize=(20, 9), subplot_kw=dict(polar=True),
+    fig, axes = plt.subplots(1, 2, figsize=(18, 14), subplot_kw=dict(polar=True),
                              constrained_layout=False)
 
-    plot_cobweb(norm_tas, "Temperature (tas)", axes[0])
-    plot_cobweb(norm_pr, "Precipitation (pr)", axes[1])
+    plot_cobweb(norm_tas, " (a) Temperature (tas)", axes[0])
+    plot_cobweb(norm_pr, " (b) Precipitation (pr)", axes[1])
 
-    axes[0].set_position([0.07, 0.18, 0.40, 0.70])
-    axes[1].set_position([0.53, 0.18, 0.40, 0.70])
+    axes[0].set_position([0.04, 0.38, 0.40, 0.52])
+    axes[1].set_position([0.56, 0.38, 0.40, 0.52])
 
-    seen_bcs = []
-    seen_stages = []
+    seen_bcs: list[str] = []
+    seen_stages: list[str] = []
     for m in list(df_tas.index) + list(df_pr.index):
         bc, stage = _determine_bc_and_stage(m)
         if bc not in seen_bcs:
@@ -183,53 +184,58 @@ def main() -> None:
         if stage not in seen_stages:
             seen_stages.append(stage)
 
-    stage_order = [s for s in ["Bilinear", "U-Net", "CFM", "fine-scale EQM"] if s in seen_stages]
+    stage_order = [s for s in ["Bilinear", "U-Net", "DDIM", "fine-scale EQM"] if s in seen_stages]
     bc_order = [b for b in ["EQM", "CDF-t", "dOTC", "fine-scale EQM", "OBS"] if b in seen_bcs]
 
-    ls_proxies = [Line2D([0], [0], color="black", lw=4, ls=LS_BY_STAGE.get(s, "-"), label=s) for s in stage_order]
-    color_proxies = [Patch(facecolor=BC_COLOR.get(b, "grey"), edgecolor="0.85", label=b) for b in bc_order]
+    ls_proxies = [Line2D([0], [0], color="black", lw=3.5, ls=LS_BY_STAGE.get(s, "-"), label=s)
+                  for s in stage_order]
+    color_proxies = [Patch(facecolor=BC_COLOR.get(b, "grey"), edgecolor="0.85", label=b)
+                     for b in bc_order]
 
-    legend_top = fig.legend(
+    leg_sr = fig.legend(
         handles=ls_proxies,
         ncol=1,
-        fontsize=13,
         frameon=True,
         facecolor="white",
-        edgecolor="0.85",
-        bbox_to_anchor=(0.5, 0.73),
+        edgecolor="0.75",
+        bbox_to_anchor=(0.28, 0.08),
         loc="lower center",
         title="SR model",
-        handlelength=4.5,
-        handletextpad=0.6,
-        title_fontsize=13,
+        fontsize=20,
+        title_fontsize=22,
+        handlelength=3.0,
+        handletextpad=0.5,
+        borderpad=0.7,
+        labelspacing=0.5,
     )
-    legend_top.get_title().set_fontweight("bold")
+    leg_sr.get_title().set_fontweight("bold")
 
-    legend_bottom = fig.legend(
+    leg_bc = fig.legend(
         handles=color_proxies,
         ncol=1,
-        fontsize=13,
         frameon=True,
         facecolor="white",
-        edgecolor="0.85",
-        bbox_to_anchor=(0.5, 0.08),
+        edgecolor="0.75",
+        bbox_to_anchor=(0.72, 0.08),
         loc="lower center",
-        handlelength=1.0,
-        handletextpad=0.6,
+        handlelength=1.5,
+        handletextpad=0.5,
+        borderpad=0.7,
+        labelspacing=0.5,
         title="BC method",
-        title_fontsize=13,
+        fontsize=20,
+        title_fontsize=22,
     )
-    legend_bottom.get_title().set_fontweight("bold")
+    leg_bc.get_title().set_fontweight("bold")
 
-    fig.gca().add_artist(legend_top)
-    fig.gca().add_artist(legend_bottom)
+    fig.add_artist(
+        plt.Line2D([0.5, 0.5], [0.03, 0.22], transform=fig.transFigure,
+                   color="0.80", linewidth=0.8, linestyle="--", zorder=0)
+    )
 
-
-    fig.subplots_adjust(left=0.02, right=0.98, top=0.88, bottom=0.06, wspace=0.28)
-
-    out_png = FIGURES_DIR / "cobweb_bcsr.pdf"
-    plt.savefig(out_png, dpi=400, bbox_inches="tight")
-    plt.close()
+    out_path = FIGURES_DIR / "fig_xx_cobweb_bcsr_ddim.pdf"
+    fig.savefig(out_path, dpi=400, bbox_inches="tight")
+    plt.close(fig)
 
 
 if __name__ == "__main__":

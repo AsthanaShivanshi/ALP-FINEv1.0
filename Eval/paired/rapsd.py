@@ -147,8 +147,15 @@ def rapsd_timewise(da: xr.DataArray, valid_times=None, chunk_size: int = 200):
         cnts  = np.maximum(valid.sum(axis=(1, 2), keepdims=True), 1)
         batch = np.where(valid, batch - sums / cnts, 0.0)
 
+        frame_std = np.sqrt(
+            np.where(valid, batch ** 2, 0.0).sum(axis=(1, 2))
+            / np.maximum(valid.sum(axis=(1, 2)), 1)
+        )
+        near_constant = frame_std < 1e-6
+
         raps_chunk, freqs = compute_radial_power_spectrum_numpy(batch, n_bins=n_bins)
         raps_chunk = raps_chunk.reshape(T, S, -1)
+        raps_chunk[near_constant.reshape(T, S)] = np.nan
 
         for i, t in enumerate(chunk_t):
             if i < T:
@@ -164,7 +171,9 @@ def _mean_spectrum(spectra_by_time: dict[int, np.ndarray], time_indices: np.ndar
     vals = [spectra_by_time[int(t)] for t in time_indices if int(t) in spectra_by_time]
     if not vals:
         return None
-    return np.mean(np.concatenate(vals, axis=0), axis=0)
+    stacked = np.concatenate(vals, axis=0)
+    result  = np.nanmean(stacked, axis=0)
+    return None if np.all(np.isnan(result)) else result
 
 
 def _ralsd(rapsd_pred: np.ndarray, rapsd_ref: np.ndarray) -> float:

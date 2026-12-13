@@ -14,7 +14,6 @@ import config
 import numpy as np
 import xarray as xr
 from joblib import Parallel, delayed
-from SBCK import QM
 from scipy.interpolate import interp1d
 
 warnings.filterwarnings("ignore", category=DeprecationWarning)
@@ -130,13 +129,7 @@ def eqm_cell(
 
         mod_q_inner = np.quantile(mod_window, quantiles_inner)
         obs_q_inner = np.quantile(obs_window, quantiles_inner)
-
-        eqm = QM()
-        eqm.fit(obs_q_inner.reshape(-1, 1), mod_q_inner.reshape(-1, 1))
-
-        correction_inner = (
-            eqm.predict(mod_q_inner.reshape(-1, 1)).flatten() - mod_q_inner
-        ).astype(np.float32)
+        correction_inner = (obs_q_inner - mod_q_inner).astype(np.float32)
 
         corr_by_doy[doy - 1, :] = correction_inner
 
