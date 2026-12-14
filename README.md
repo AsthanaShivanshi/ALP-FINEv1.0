@@ -132,7 +132,7 @@ Eval/
 Pre-computed evaluation outputs and a sample projection subset (2085–2090, SSP3-7.0, MPI-ESM1-2-HR) are available on Zenodo (link added upon acceptance). Download and extract into `ALP-FINEv1.0/`:
 
 ```bash
-tar xvzf archives.tar.gz -C /path/to/ALP-FINEv1.0/
+tar xvzf archives.tar.gz -C ALP-FINEv1.0/
 ```
 
 ```
