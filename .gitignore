@@ -2,6 +2,7 @@
 ._*
 .micromamba
 
+*.tar.xz
 *.tar.gz
 environment.sh
 base_dir.sh
