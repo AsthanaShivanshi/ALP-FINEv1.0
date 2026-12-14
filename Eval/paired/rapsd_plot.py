@@ -111,7 +111,7 @@ def _plot_variable(ax_top, ax_bottom, npz_path: Path, variable: str, title: str,
 
 
 
-def plot_saved_spectra(out_path: Path):
+def plot_saved_spectra(out_path=None):
     apply_paper_style()
     ralsd_lookup = _load_ralsd_lookup(RALSD_CSV)
 
@@ -157,8 +157,9 @@ def plot_saved_spectra(out_path: Path):
     )
     fig.subplots_adjust(bottom=0.20, top=0.95, left=0.10, right=0.98)
 
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(out_path, dpi=300)
+    if out_path is not None:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out_path, dpi=300)
     plt.close(fig)
 
 

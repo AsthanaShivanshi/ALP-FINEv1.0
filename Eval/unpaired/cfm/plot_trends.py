@@ -145,12 +145,11 @@ def _draw_heatmap(ax, mat, sr_rows, bc_cols, cmap_name, fmt,
 def plot_trends(
     pr_path: Path,
     tas_path: Path,
-    output_path: Path,
+    output_path=None,
     show: bool = False,
 ):
-    pr_path     = Path(pr_path)
-    tas_path    = Path(tas_path)
-    output_path = Path(output_path)
+    pr_path  = Path(pr_path)
+    tas_path = Path(tas_path)
 
     pr_df  = read_trend_table(pr_path)
     tas_df = read_trend_table(tas_path)
@@ -186,8 +185,9 @@ def plot_trends(
                  fontsize=20, color="0.40")
 
     fig.subplots_adjust(left=0.10, right=0.97, top=0.93, bottom=0.22, wspace=0.65)
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output_path, bbox_inches="tight", dpi=300)
+    if output_path is not None:
+        Path(output_path).parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(output_path, bbox_inches="tight", dpi=300)
 
     if show:
         plt.show()

@@ -1,7 +1,7 @@
 .DS_Store
 ._*
 .micromamba
-
+ALP-FINEv1.0/.fuse_hidden000fdd4900000004
 *.tar.xz
 *.tar.gz
 environment.sh
