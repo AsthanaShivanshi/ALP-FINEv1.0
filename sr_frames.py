@@ -17,7 +17,7 @@ _CFM          = "L2_fm_downscaled_test_set_allframes_steps10_samples15.nc"
 _MASK         = "processed_Swiss_Mask_HR.nc"
 
 
-def show_sr_frames(variable, indices, subset):
+def show_sr_frames(variable, indices, subset, out_path=None):
     sources = {
         "pr": {
             "Observations":    {"file": f"{subset}/{_PR_OBS}",       "var": "RhiresD", "sample": None},
@@ -83,4 +83,8 @@ def show_sr_frames(variable, indices, subset):
                           fraction=0.032, pad=0.065, aspect=55)
         cb.set_label(vcfg["unit"], fontsize=18, fontweight="bold", labelpad=10)
         cb.ax.tick_params(labelsize=16, length=4, width=0.8)
+    if out_path is not None:
+        from pathlib import Path
+        Path(out_path).parent.mkdir(parents=True, exist_ok=True)
+        fig.savefig(out_path, dpi=300, bbox_inches="tight")
     _show(fig)

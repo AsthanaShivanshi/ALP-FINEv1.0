@@ -65,7 +65,7 @@ def _pool(da: xr.DataArray) -> np.ndarray:
 
 
 
-def plot_qq_plots(out_dir: Path | None = None, npz_dir: Path | None = None, npz_load_dir: Path | None = None) -> plt.Figure:
+def plot_bias(out_dir: Path | None = None, npz_dir: Path | None = None, npz_load_dir: Path | None = None) -> plt.Figure:
     if npz_load_dir is None:
         mask_hr = _load_mask(
             PROCESSING_ROOT

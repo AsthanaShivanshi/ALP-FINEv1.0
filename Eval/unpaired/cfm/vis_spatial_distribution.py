@@ -64,7 +64,7 @@ BOX_W      = 0.22
 GROUP_GAP  = 1.6
 
 VAR_ORDER = ["tas", "pr"]
-TITLES    = {"tas": "Temperature", "pr": "Precipitation"}
+TITLES    = {"tas": "(a) Temperature", "pr": "(b) Precipitation"}
 
 BASE     = Path(__file__).resolve().parent
 CORR_DIR = BASE / "Correlogram_bcsr_csv"

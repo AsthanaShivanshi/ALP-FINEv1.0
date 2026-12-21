@@ -170,8 +170,8 @@ def main() -> None:
     fig, axes = plt.subplots(1, 2, figsize=(18, 14), subplot_kw=dict(polar=True),
                              constrained_layout=False)
 
-    plot_cobweb(norm_tas, "Temperature (tas)", axes[0])
-    plot_cobweb(norm_pr, "Precipitation (pr)", axes[1])
+    plot_cobweb(norm_tas, " (a) Temperature (tas)", axes[0])
+    plot_cobweb(norm_pr, " (b) Precipitation (pr)", axes[1])
 
     # Manual positions: [left, bottom, width, height] in figure fraction.
     # bottom=0.30 leaves ~30% for legends; top cap ~0.88 leaves room for title+spoke labels.

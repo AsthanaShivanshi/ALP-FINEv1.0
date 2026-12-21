@@ -169,7 +169,7 @@ def plot_trends(
                   cbar_label=r"$\Delta T_\mathrm{model} - \Delta T_\mathrm{coarse}$  (°C)",
                   fig=fig)
     axes[0].text(0.5, -0.26,
-                 f"Coarse baseline: $\\Delta T$ = {tas_bl:+.2f} °C",
+                 f"Coarse RegCM5.0 trend: $\\Delta T$ = {tas_bl:+.2f} °C",
                  transform=axes[0].transAxes, ha="center",
                  fontsize=20, color="0.40")
 
@@ -180,7 +180,7 @@ def plot_trends(
                   cbar_label=r"$\Delta P_\mathrm{model} - \Delta P_\mathrm{coarse}$  (pp)",
                   fig=fig)
     axes[1].text(0.5, -0.26,
-                 f"Coarse baseline: $\\Delta P$ = {pr_bl:+.1f} %",
+                 f"Coarse RegCM5.0 trend: $\\Delta P$ = {pr_bl:+.1f} %",
                  transform=axes[1].transAxes, ha="center",
                  fontsize=20, color="0.40")
 

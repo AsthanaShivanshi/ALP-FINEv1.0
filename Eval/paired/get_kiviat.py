@@ -143,7 +143,7 @@ def plot_kiviat_from_csv(
     fig, axes = plt.subplots(
         1,
         2,
-        figsize=(14, 7.5),
+        figsize=(14, 5.5),
         subplot_kw={"polar": True},
     )
 
@@ -156,12 +156,22 @@ def plot_kiviat_from_csv(
 
 
 
-    fig.subplots_adjust(wspace=0.50, bottom=0.18, top=0.92)
+    fig.subplots_adjust(wspace=0.45, bottom=0.14, top=0.88)
 
     handles, labels = axes[0].get_legend_handles_labels()
-    add_bottom_legend(fig, handles, labels, ncol=len(models))
-    if fig.legends:
-        fig.legends[-1].set_bbox_to_anchor((0.5, 0.06), transform=fig.transFigure)
+    fig.legend(
+        handles,
+        labels,
+        loc="lower center",
+        ncol=len(models),
+        frameon=True,
+        fontsize=13,
+        handlelength=2.0,
+        handletextpad=0.5,
+        columnspacing=1.0,
+        bbox_to_anchor=(0.5, 0.01),
+        bbox_transform=fig.transFigure,
+    )
 
     if save_name is not None:
         save_paper_figure(fig, save_name)
