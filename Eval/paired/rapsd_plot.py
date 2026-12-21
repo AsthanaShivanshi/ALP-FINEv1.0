@@ -159,7 +159,7 @@ def plot_saved_spectra(out_path=None):
 
     if out_path is not None:
         out_path.parent.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out_path, dpi=300)
+        fig.savefig(out_path, dpi=400)
     plt.close(fig)
 
 

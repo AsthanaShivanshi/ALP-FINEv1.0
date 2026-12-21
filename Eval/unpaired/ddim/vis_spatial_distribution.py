@@ -21,7 +21,7 @@ plt.rcParams.update({
     "legend.fontsize":       22,
     "legend.title_fontsize": 23,
     "axes.linewidth":        0.9,
-    "axes.titleweight":      "bold",
+    "axes.titleweight":      "normal",
     "figure.dpi":            300,
     "savefig.dpi":           400,
     "pdf.fonttype":          42,
@@ -64,7 +64,7 @@ BOX_W      = 0.22
 GROUP_GAP  = 1.6
 
 VAR_ORDER = ["tas", "pr"]
-TITLES    = {"tas": "Temperature", "pr": "Precipitation"}
+TITLES    = {"tas": "(a) Temperature", "pr": "(b) Precipitation"}
 
 BASE     = Path(__file__).resolve().parent
 CORR_DIR = BASE / "Correlogram_bcsr_csv"

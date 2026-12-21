@@ -13,6 +13,8 @@ from numpy.fft import fft2, fftshift
 from tqdm import tqdm
 from matplotlib.ticker import ScalarFormatter
 
+plt.rcParams.update({"pdf.fonttype": 42, "ps.fonttype": 42})
+
 EPS = 1e-30
 SAMPLE_DIM_CANDIDATES = ("member", "members", "sample", "samples")
 
@@ -443,7 +445,7 @@ def plot_rapsd_broken(
         ax.tick_params(axis="both", labelsize=10.5)
         ax.set_facecolor("white")
 
-    ax_tl.set_title(title, fontsize=15, fontweight="bold", loc="left")
+    ax_tl.set_title(title, fontsize=15, loc="left")
     ax_tl.set_ylabel("PSD", fontsize=12)
     ax_bl.set_ylabel("Model / Obs", fontsize=12)
     ax_bl.set_xlabel("Wavelength (km)", fontsize=12, loc="right")

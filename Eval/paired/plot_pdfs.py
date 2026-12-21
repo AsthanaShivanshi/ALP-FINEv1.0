@@ -21,8 +21,8 @@ PROCESSING_ROOT = PAPER_STATS_DIR.parent.parent  # ALP-FINEv1.0/
 
 MODEL_STYLES = {
     "UNet": dict(color="#CC79A7", ls=(0, (7, 2, 1, 2)), lw=2.3, alpha=0.85, zorder=5),
-    "DDIM": dict(color="red",    ls="-",                lw=3.0, alpha=1.0,  zorder=7),
-    "CFM":  dict(color="green",  ls="-",                lw=3.0, alpha=0.85, zorder=6),
+    "DDIM": dict(color="#D55E00", ls="-",                lw=3.0, alpha=1.0,  zorder=7),
+    "CFM":  dict(color="#56B4E9", ls="-",               lw=3.0, alpha=0.85, zorder=6),
 }
 
 VAR_CFG = {
@@ -33,15 +33,17 @@ VAR_CFG = {
 plt.rcParams.update(
     {
         "text.usetex":      False,
-        "font.family":      "serif",
-        "font.serif":       ["Times New Roman", "DejaVu Serif"],
-        "mathtext.fontset": "stix",
+        "font.family":      "sans-serif",
+        "font.sans-serif":  ["Helvetica", "Arial", "DejaVu Sans"],
+        "mathtext.fontset": "dejavusans",
         "axes.titlesize":  13,
         "axes.labelsize":  11,
         "legend.fontsize": 13,
         "xtick.labelsize": 11,
         "ytick.labelsize": 11,
         "figure.dpi":      150,
+        "pdf.fonttype":    42,
+        "ps.fonttype":     42,
     }
 )
 
@@ -231,7 +233,7 @@ def plot_delta_pdfs(out_dir: Path | None = None) -> plt.Figure:
     if out_dir is not None:
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out_dir / "delta_logpdf_SR.png", dpi=300, bbox_inches="tight")
+        fig.savefig(out_dir / "delta_logpdf_SR.pdf", bbox_inches="tight")
 
     return fig
 

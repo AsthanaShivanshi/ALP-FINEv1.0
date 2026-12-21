@@ -21,7 +21,7 @@ plt.rcParams.update({
     "legend.fontsize":       22,
     "legend.title_fontsize": 23,
     "axes.linewidth":        0.9,
-    "axes.titleweight":      "bold",
+    "axes.titleweight":      "normal",
     "figure.dpi":            300,
     "savefig.dpi":           400,
     "pdf.fonttype":          42,

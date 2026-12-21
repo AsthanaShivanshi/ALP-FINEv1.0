@@ -191,7 +191,7 @@ def plot_bias(out_dir: Path | None = None, npz_dir: Path | None = None, npz_load
     if out_dir is not None:
         out_dir = Path(out_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
-        fig.savefig(out_dir / "fig_07.pdf", dpi=300, bbox_inches="tight")
+        fig.savefig(out_dir / "fig_07.pdf", dpi=400, bbox_inches="tight")
 
     return fig
 

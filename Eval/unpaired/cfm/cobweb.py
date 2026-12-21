@@ -158,7 +158,7 @@ def plot_cobweb(df_norm: pd.DataFrame, title: str, ax: plt.Axes) -> None:
         line_style["alpha"] = 0.85
         ax.plot(angles, values, label=model, **line_style)
 
-    ax.set_title(title, fontsize=24, fontweight="bold", pad=18)
+    ax.set_title(title, fontsize=24, pad=18)
 
 
 def main() -> None:

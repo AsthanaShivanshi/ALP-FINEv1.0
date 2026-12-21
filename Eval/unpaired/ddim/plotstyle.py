@@ -57,7 +57,7 @@ def apply_paper_style():
         "legend.fontsize": 14,
 
         "axes.titleweight": "normal",
-        "figure.titleweight": "bold",
+        "figure.titleweight": "normal",
 
         "lines.linewidth": 2.3,
         "lines.markersize": 6,
@@ -122,7 +122,7 @@ def style_axis(ax, xlabel=None, ylabel=None, title=None, grid=True):
         ax.set_ylabel(ylabel)
 
     if title is not None:
-        ax.set_title(title, fontsize=18, fontweight="bold")
+        ax.set_title(title, fontsize=18)
 
     ax.grid(grid, linestyle="--", linewidth=1.0, alpha=0.65)
 

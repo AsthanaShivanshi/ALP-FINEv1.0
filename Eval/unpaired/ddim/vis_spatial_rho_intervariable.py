@@ -168,8 +168,7 @@ def main():
         ax.axhline(obs_mean, color="black", linewidth=1.8, linestyle="--",
                    alpha=0.85, zorder=3)
 
-    ax.set_title(r"Intervariable spatial correlation $\rho_S(T, P)$", pad=12)
-    ax.set_ylabel(r"$\rho_{T,P}(s)$", fontsize=25, labelpad=12)
+    ax.set_ylabel(r"$\rho_{T,P}(s)$", fontsize=25, labelpad=10)
     ax.set_xticks(group_ctrs)
     ax.set_xticklabels(tick_labels, fontsize=22)
     ax.set_xlim(group_ctrs[0] - 0.7, group_ctrs[-1] + 0.7)

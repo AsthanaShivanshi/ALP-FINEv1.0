@@ -24,7 +24,7 @@ plt.rcParams.update({
     "xtick.labelsize":    21,
     "ytick.labelsize":    21,
     "axes.titlesize":     24,
-    "axes.titleweight":   "bold",
+    "axes.titleweight":   "normal",
     "figure.dpi":         300,
     "savefig.dpi":        400,
     "pdf.fonttype":       42,
@@ -187,7 +187,7 @@ def plot_trends(
 
     fig.subplots_adjust(left=0.10, right=0.97, top=0.93, bottom=0.22, wspace=0.65)
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(output_path, bbox_inches="tight", dpi=300)
+    fig.savefig(output_path, bbox_inches="tight", dpi=400)
 
     if show:
         plt.show()
